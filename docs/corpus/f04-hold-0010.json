@@ -1,0 +1,38 @@
+{
+  "id": "f04-hold-0010",
+  "split": "held-out",
+  "technologyIds": ["astro"],
+  "versionTruth": {
+    "astro": "unknown"
+  },
+  "sourceUrl": "https://piyushmehta.com",
+  "registrableDomain": "piyushmehta.com",
+  "sourceFamily": "piyush97-astro-react-cloudflare-workers",
+  "licenseId": "MIT",
+  "licenseUrl": "https://github.com/piyush97/PiyushMehta.com/blob/main/LICENSE",
+  "licenseEvidence": "Preassigned attributed repository/build and code license; only origin and allowlisted non-text technology features retained.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Frozen repository deployment/build attribution independent of collector and detector output",
+  "groundTruthEvidence": [
+    "https://github.com/piyush97/PiyushMehta.com/blob/main/README.md",
+    "https://github.com/piyush97/PiyushMehta.com/blob/main/package.json",
+    "https://github.com/piyush97/PiyushMehta.com/blob/main/astro.config.mjs"
+  ],
+  "collectorRevision": "f04-production-2026-11-04",
+  "ruleCatalogRevision": "f04-1-29-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Only origin and recognized collector features; no HTML, page text, arbitrary paths, queries, headers, form inputs or cookie values.",
+  "observableFeatures": [],
+  "fixtureArtifactHash": "sha256:81824fdcca2fdd2cc0fa1e7b97a98462c4e7995c9c3493f9d450f39bcef57b60",
+  "reviewStatus": "accepted-held-out"
+}

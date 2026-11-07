@@ -1,0 +1,42 @@
+{
+  "status": "frozen-before-collection",
+  "split": "development",
+  "purpose": "Independent primary-source-backed positive examples for Next.js App Router static export versus Astro static output; exploratory recall characterization only, no rule change justified by collection alone.",
+  "catalogRevision": "f04-1-29-enabled",
+  "collectorRevision": "f04-production-2026-11-04",
+  "acceptanceCriteria": "Exact assigned host returns HTTP 200 and owner repository identifies the deployed site, source/build and permissive code license. Source family/domain must differ from every accepted held-out and development lineage. Retain only origin, fixed recognized tokens and capability status; never raw HTML, page copy, path, query, cookies, form inputs or headers. Missing supported signature is an FN, not an excuse to reject or mark an available source unavailable. No additional technology-page negative labels are assigned.",
+  "candidates": [
+    {
+      "id": "f04-dev-0007",
+      "url": "https://ruhulamin.dev",
+      "registrableDomain": "ruhulamin.dev",
+      "sourceFamily": "developerruhul-ruhulamin-next-static-export",
+      "repository": "https://github.com/developerruhul/ruhulamin.dev",
+      "branch": "master",
+      "licenseId": "MIT",
+      "licenseEvidence": "https://github.com/developerruhul/ruhulamin.dev/blob/master/LICENSE",
+      "positiveTechnologyIds": ["nextjs"],
+      "groundTruthEvidence": [
+        "https://github.com/developerruhul/ruhulamin.dev/blob/master/README.md",
+        "https://github.com/developerruhul/ruhulamin.dev/blob/master/package.json",
+        "https://github.com/developerruhul/ruhulamin.dev/blob/master/next.config.ts"
+      ]
+    },
+    {
+      "id": "f04-dev-0008",
+      "url": "https://tiencheng.dev",
+      "registrableDomain": "tiencheng.dev",
+      "sourceFamily": "tien-cheng-astro-static-cloudflare-workers",
+      "repository": "https://github.com/Tien-Cheng/portfolio",
+      "branch": "main",
+      "licenseId": "MIT",
+      "licenseEvidence": "https://github.com/Tien-Cheng/portfolio/blob/main/LICENSE",
+      "positiveTechnologyIds": ["astro"],
+      "groundTruthEvidence": [
+        "https://github.com/Tien-Cheng/portfolio/blob/main/README.md",
+        "https://github.com/Tien-Cheng/portfolio/blob/main/package.json",
+        "https://github.com/Tien-Cheng/portfolio/blob/main/src/pages/index.astro"
+      ]
+    }
+  ]
+}

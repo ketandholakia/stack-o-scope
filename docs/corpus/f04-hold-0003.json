@@ -1,0 +1,53 @@
+{
+  "id": "f04-hold-0003",
+  "split": "held-out",
+  "technologyIds": ["nextjs"],
+  "versionTruth": {
+    "nextjs": "unknown"
+  },
+  "sourceUrl": "https://octopus-app-ukjl6.ondigitalocean.app",
+  "registrableDomain": "octopus-app-ukjl6.ondigitalocean.app",
+  "sourceFamily": "jennifert-nextjs-site-source-and-deployment",
+  "licenseId": "MIT",
+  "licenseUrl": "https://github.com/jennifert/nextjs-site/blob/main/LICENSE",
+  "licenseEvidence": "Repository homepage assigns this DigitalOcean deployment; README and manifest identify Next.js static build. No CC BY-NC-SA content retained. Repository code is MIT licensed; only origin and sanitized features retained.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Preassigned repository deployment and source/build attribution, independent of collector output",
+  "groundTruthEvidence": [
+    "https://github.com/jennifert/nextjs-site/blob/main/README.md",
+    "https://github.com/jennifert/nextjs-site/blob/main/package.json"
+  ],
+  "collectorRevision": "f04-production-2026-11-04",
+  "ruleCatalogRevision": "f04-1-29-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Only origin and fixed recognized collector features; no HTML, text, raw paths, queries, form values, headers or cookies.",
+  "observableFeatures": [
+    {
+      "source": "dom",
+      "key": "marker",
+      "value": "nextjs-root"
+    },
+    {
+      "source": "resource-url",
+      "key": "asset",
+      "value": "nextjs"
+    },
+    {
+      "source": "script-url",
+      "key": "asset",
+      "value": "nextjs"
+    }
+  ],
+  "fixtureArtifactHash": "sha256:307be39b36b183d7d4dab7c001514a81923004e173ff844d21196bdfd4f5a432",
+  "reviewStatus": "accepted-held-out"
+}

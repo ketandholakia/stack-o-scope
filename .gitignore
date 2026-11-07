@@ -1,0 +1,9 @@
+node_modules/
+.output/
+.wxt/
+coverage/
+playwright-report/
+test-results/
+*.zip
+.DS_Store
+Thumbs.db

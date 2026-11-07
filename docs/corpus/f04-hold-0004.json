@@ -1,0 +1,37 @@
+{
+  "id": "f04-hold-0004",
+  "split": "held-out",
+  "technologyIds": ["vue"],
+  "versionTruth": {
+    "vue": "unknown"
+  },
+  "sourceUrl": "https://ecapture.cc",
+  "registrableDomain": "ecapture.cc",
+  "sourceFamily": "gojue-ecapture-site-source-and-deployment",
+  "licenseId": "MIT",
+  "licenseUrl": "https://github.com/gojue/ecapture.cc/blob/master/LICENSE",
+  "licenseEvidence": "Official site README identifies this domain and VitePress/Vue 3 build; manifest confirms dependency. Repository code is MIT licensed; only origin and sanitized features retained.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Preassigned repository deployment and source/build attribution, independent of collector output",
+  "groundTruthEvidence": [
+    "https://github.com/gojue/ecapture.cc/blob/master/README.md",
+    "https://github.com/gojue/ecapture.cc/blob/master/package.json"
+  ],
+  "collectorRevision": "f04-production-2026-11-04",
+  "ruleCatalogRevision": "f04-1-29-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Only origin and fixed recognized collector features; no HTML, text, raw paths, queries, form values, headers or cookies.",
+  "observableFeatures": [],
+  "fixtureArtifactHash": "sha256:81824fdcca2fdd2cc0fa1e7b97a98462c4e7995c9c3493f9d450f39bcef57b60",
+  "reviewStatus": "accepted-held-out"
+}

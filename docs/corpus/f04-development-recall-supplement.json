@@ -1,0 +1,26 @@
+{
+  "status": "frozen-before-collection",
+  "split": "development",
+  "purpose": "Replace rejected Next.js exact-host proposal with a distinct attributed App Router deployment; no held-out use or new negative labels.",
+  "catalogRevision": "f04-1-29-enabled",
+  "collectorRevision": "f04-production-2026-11-04",
+  "acceptanceCriteria": "Exact owner-assigned host HTTP 200, attributed MIT code/build and independent positive truth; only recognized sanitized payload retained. Reject wrong-host redirects or unresolved technology features, do not silently change host or count failed proposal.",
+  "candidates": [
+    {
+      "id": "f04-dev-0009",
+      "url": "https://www.techwithshrijal.com",
+      "registrableDomain": "techwithshrijal.com",
+      "sourceFamily": "shricodev-next-app-portfolio-vercel",
+      "repository": "https://github.com/shricodev/portfolio",
+      "branch": "main",
+      "licenseId": "MIT",
+      "licenseEvidence": "https://github.com/shricodev/portfolio/blob/main/LICENSE",
+      "positiveTechnologyIds": ["nextjs"],
+      "groundTruthEvidence": [
+        "https://github.com/shricodev/portfolio/blob/main/README.md",
+        "https://github.com/shricodev/portfolio/blob/main/package.json",
+        "https://github.com/shricodev/portfolio/blob/main/next.config.ts"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "reservationHash": "sha256:4179e064cb004d8d68612b816c58f30aebcd170a8d0f70a50d782b61e656e135",
+  "adjudication": "Independent source/build, exact assigned domain, code licensing, concrete hard confounder and available rule evidence source were reviewed without using detector matches to select labels. Frozen manifest was not modified after acquisition.",
+  "deployments": [
+    {
+      "id": "f04-hold-0009",
+      "status": "accepted",
+      "artifactHash": "sha256:81824fdcca2fdd2cc0fa1e7b97a98462c4e7995c9c3493f9d450f39bcef57b60",
+      "reason": "Official bulma.io Jekyll/Bulma documentation source and MIT code license; exact host HTTP 200. The Bulma-positive homepage emits no supported feature, which is retained as an FN, not a deployment rejection."
+    },
+    {
+      "id": "f04-hold-0010",
+      "status": "accepted",
+      "artifactHash": "sha256:81824fdcca2fdd2cc0fa1e7b97a98462c4e7995c9c3493f9d450f39bcef57b60",
+      "reason": "Owner-attributed piyushmehta.com Astro/React site and MIT code; exact host HTTP 200. Its Astro-positive homepage emits no supported island marker, retained as an FN."
+    },
+    {
+      "id": "f04-dev-0006",
+      "status": "accepted",
+      "artifactHash": "sha256:bfd2aaa8c33d13452b686f36039bbe59b6281e7e4c13c0e1c729733375a7f711",
+      "reason": "Owner-attributed samay15jan.com Astro/React portfolio, portfolio-3 source and MIT code; exact host HTTP 200, positive Astro island marker."
+    }
+  ],
+  "labels": [
+    {
+      "recordId": "f04-hold-0009",
+      "technologyId": "gatsby",
+      "class": "ordinary-negative",
+      "status": "accepted",
+      "evidence": [
+        "https://github.com/jgthms/bulma/blob/main/docs/_config.yml",
+        "https://github.com/jgthms/bulma/blob/main/docs/package.json",
+        "https://github.com/jgthms/bulma/blob/main/docs/_layouts/default.html"
+      ],
+      "reason": "Jekyll configuration and Bulma docs entry/build have no Gatsby pipeline."
+    },
+    {
+      "recordId": "f04-hold-0009",
+      "technologyId": "bootstrap",
+      "class": "hard-negative",
+      "status": "accepted",
+      "evidence": [
+        "https://github.com/jgthms/bulma/blob/main/docs/_includes/global/head.html",
+        "https://github.com/jgthms/bulma/blob/main/docs/website.scss",
+        "https://github.com/jgthms/bulma/blob/main/docs/_data/links.json"
+      ],
+      "reason": "Homepage CSS entry is Bulma's compiled site stylesheet, not Bootstrap; Bulma source contains a named $bootstrap color and official comparison link. The live homepage also displays a #bootstrap mention in a community testimonial; this is a specific lexical brand confounder, weaker than an asset/runtime near miss, not evidence of Bootstrap deployment."
+    },
+    {
+      "recordId": "f04-hold-0010",
+      "technologyId": "vue",
+      "class": "ordinary-negative",
+      "status": "accepted",
+      "evidence": [
+        "https://github.com/piyush97/PiyushMehta.com/blob/main/README.md",
+        "https://github.com/piyush97/PiyushMehta.com/blob/main/package.json",
+        "https://github.com/piyush97/PiyushMehta.com/blob/main/astro.config.mjs"
+      ],
+      "reason": "Owner-attributed build uses Astro and React without Vue integration or Vue dependency."
+    },
+    {
+      "recordId": "f04-hold-0010",
+      "technologyId": "nextjs",
+      "class": "hard-negative",
+      "status": "accepted",
+      "evidence": [
+        "https://github.com/piyush97/PiyushMehta.com/blob/main/README.md",
+        "https://github.com/piyush97/PiyushMehta.com/blob/main/package.json",
+        "https://github.com/piyush97/PiyushMehta.com/blob/main/astro.config.mjs"
+      ],
+      "reason": "Astro's actual React/React DOM islands and Cloudflare Workers deployment create a React framework lookalike, but source builds via Astro not Next.js."
+    },
+    {
+      "recordId": "f04-dev-0006",
+      "technologyId": "nextjs",
+      "class": "hard-negative",
+      "status": "accepted",
+      "evidence": [
+        "https://github.com/samay15jan/Portfolio/blob/portfolio-3/README.md",
+        "https://github.com/samay15jan/Portfolio/blob/portfolio-3/package.json",
+        "https://github.com/samay15jan/Portfolio/blob/portfolio-3/astro.config.mjs"
+      ],
+      "reason": "The source builds Astro with React/React DOM frontend; the real React runtime is a Next.js near miss but Next.js is not in its build."
+    },
+    {
+      "recordId": "f04-dev-0006",
+      "technologyId": "gatsby",
+      "class": "hard-negative",
+      "status": "accepted",
+      "evidence": [
+        "https://github.com/samay15jan/Portfolio/blob/portfolio-3/README.md",
+        "https://github.com/samay15jan/Portfolio/blob/portfolio-3/package.json",
+        "https://github.com/samay15jan/Portfolio/blob/portfolio-3/astro.config.mjs"
+      ],
+      "reason": "React/React DOM with generated portfolio pages resembles Gatsby's frontend stack, but the source build is Astro, not Gatsby."
+    }
+  ],
+  "rejectedProposals": [],
+  "unresolvedProposals": []
+}

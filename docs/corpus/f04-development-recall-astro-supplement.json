@@ -1,0 +1,26 @@
+{
+  "status": "frozen-before-collection",
+  "split": "development",
+  "purpose": "Replace the rejected unresolved-analytics Astro candidate with a separate static Astro/Netlify source lineage; no negative labels or rule changes.",
+  "catalogRevision": "f04-1-29-enabled",
+  "collectorRevision": "f04-production-2026-11-04",
+  "acceptanceCriteria": "Exact attributed host HTTP 200; author/source/build/license verified independently. Reject if an observed recognized feature has independently unresolved product attribution, rather than count a selective cell as full-stack ground truth. Missing supported Astro marker is a miss. Sanitized fixed features and origin only.",
+  "candidates": [
+    {
+      "id": "f04-dev-0010",
+      "url": "https://cristianrcv.netlify.app",
+      "registrableDomain": "cristianrcv.netlify.app",
+      "sourceFamily": "cristianrcv-personal-astro-netlify",
+      "repository": "https://github.com/cristianrcv/personal-website",
+      "branch": "master",
+      "licenseId": "MIT",
+      "licenseEvidence": "https://github.com/cristianrcv/personal-website/blob/master/LICENSE",
+      "positiveTechnologyIds": ["astro"],
+      "groundTruthEvidence": [
+        "https://github.com/cristianrcv/personal-website/blob/master/README.md",
+        "https://github.com/cristianrcv/personal-website/blob/master/package.json",
+        "https://github.com/cristianrcv/personal-website/blob/master/astro.config.mjs"
+      ]
+    }
+  ]
+}

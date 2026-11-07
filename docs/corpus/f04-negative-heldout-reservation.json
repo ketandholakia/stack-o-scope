@@ -1,0 +1,82 @@
+{
+  "status": "frozen-before-collection",
+  "split": "held-out",
+  "protocol": "Reserve independent domain and source group; qualify each technology-page absence independently of collector/detector outcome. Do not add labels after collection. Rejected deployments invalidate all their proposed labels.",
+  "candidates": [
+    {
+      "id": "f04-hold-0006",
+      "url": "https://blog.scottnonnenberg.com",
+      "registrableDomain": "scottnonnenberg.com",
+      "sourceFamily": "scottnonnenberg-blog-gatsby-vercel",
+      "repository": "https://github.com/scottnonnenberg/blog",
+      "branch": "main",
+      "licenseId": "MIT-code; posts-all-rights-reserved",
+      "licenseEvidence": "https://github.com/scottnonnenberg/blog/blob/main/README.md",
+      "positiveTechnologyIds": ["gatsby"],
+      "groundTruthEvidence": ["https://github.com/scottnonnenberg/blog/blob/main/README.md", "https://github.com/scottnonnenberg/blog/blob/main/package.json"],
+      "labels": [
+        {
+          "technologyId": "nextjs",
+          "class": "hard-negative",
+          "absenceBasis": "The attributed blog is built via Gatsby, with Gatsby build and React/React DOM dependencies and no Next.js package/build.",
+          "confounder": "The source uses React/React DOM and pre-rendered pages, which also occur in Next.js builds."
+        },
+        {
+          "technologyId": "nuxt",
+          "class": "ordinary-negative",
+          "absenceBasis": "Source declares Gatsby/React build rather than Nuxt/Vue; no Nuxt dependency or build pipeline."
+        }
+      ]
+    },
+    {
+      "id": "f04-hold-0007",
+      "url": "https://www.wag.caltech.edu",
+      "registrableDomain": "caltech.edu",
+      "sourceFamily": "caltechmsc-site-next-official",
+      "repository": "https://github.com/caltechmsc/site-next",
+      "branch": "main",
+      "licenseId": "MIT",
+      "licenseEvidence": "https://github.com/caltechmsc/site-next/blob/main/LICENSE",
+      "positiveTechnologyIds": ["nextjs"],
+      "groundTruthEvidence": ["https://github.com/caltechmsc/site-next/blob/main/README.md", "https://github.com/caltechmsc/site-next/blob/main/package.json"],
+      "labels": [
+        {
+          "technologyId": "gatsby",
+          "class": "hard-negative",
+          "absenceBasis": "Official new Caltech MSC site uses Next.js 15 App Router with React/React DOM and a Next.js build, not Gatsby; archived predecessor is explicitly not the new build.",
+          "confounder": "React/React DOM and pre-rendering overlap with Gatsby; old site repository is a separate archived deployment."
+        },
+        {
+          "technologyId": "astro",
+          "class": "ordinary-negative",
+          "absenceBasis": "Official site manifest/build use Next.js with no Astro dependency or Astro integration."
+        }
+      ]
+    },
+    {
+      "id": "f04-hold-0008",
+      "url": "https://vitepress.dev",
+      "registrableDomain": "vitepress.dev",
+      "sourceFamily": "vuejs-vitepress-docs-netlify",
+      "repository": "https://github.com/vuejs/vitepress",
+      "branch": "main",
+      "licenseId": "MIT",
+      "licenseEvidence": "https://github.com/vuejs/vitepress/blob/main/LICENSE",
+      "positiveTechnologyIds": ["vue"],
+      "groundTruthEvidence": ["https://github.com/vuejs/vitepress/blob/main/README.md", "https://github.com/vuejs/vitepress/blob/main/docs/package.json"],
+      "labels": [
+        {
+          "technologyId": "nuxt",
+          "class": "hard-negative",
+          "absenceBasis": "The official docs use VitePress and Vue (workspace VitePress dependency), not Nuxt or Nuxt build.",
+          "confounder": "VitePress and Nuxt both use Vue; a Vue root by itself cannot distinguish them."
+        },
+        {
+          "technologyId": "nextjs",
+          "class": "ordinary-negative",
+          "absenceBasis": "Official docs manifest builds via VitePress/Vue and contains no Next.js build or dependency."
+        }
+      ]
+    }
+  ]
+}

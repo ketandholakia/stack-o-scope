@@ -1,0 +1,43 @@
+{
+  "id": "f04-hold-0008",
+  "split": "held-out",
+  "technologyIds": ["vue"],
+  "versionTruth": {
+    "vue": "unknown"
+  },
+  "sourceUrl": "https://vitepress.dev",
+  "registrableDomain": "vitepress.dev",
+  "sourceFamily": "vuejs-vitepress-docs-netlify",
+  "licenseId": "MIT",
+  "licenseUrl": "https://github.com/vuejs/vitepress/blob/main/LICENSE",
+  "licenseEvidence": "Preassigned attributed repository license covers code; only fixed recognized features and origin retained, never authored posts or page text.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Preassigned repository deployment/build and absence evidence, independent of collector and detector output",
+  "groundTruthEvidence": [
+    "https://github.com/vuejs/vitepress/blob/main/README.md",
+    "https://github.com/vuejs/vitepress/blob/main/docs/package.json"
+  ],
+  "collectorRevision": "f04-production-2026-11-04",
+  "ruleCatalogRevision": "f04-1-29-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Only origin and fixed recognized collector features; no HTML, text, raw paths, queries, form values, headers or cookies.",
+  "observableFeatures": [
+    {
+      "source": "script-url",
+      "key": "asset",
+      "value": "fathom"
+    }
+  ],
+  "fixtureArtifactHash": "sha256:1113966c6fd3b5ec71befffa4fad553c81aae62ef0ad6545f3bfce48aae65ed6",
+  "reviewStatus": "accepted-held-out"
+}

@@ -1,0 +1,37 @@
+{
+  "id": "f04-hold-0007",
+  "split": "held-out",
+  "technologyIds": ["nextjs"],
+  "versionTruth": {
+    "nextjs": "unknown"
+  },
+  "sourceUrl": "https://www.wag.caltech.edu",
+  "registrableDomain": "caltech.edu",
+  "sourceFamily": "caltechmsc-site-next-official",
+  "licenseId": "MIT",
+  "licenseUrl": "https://github.com/caltechmsc/site-next/blob/main/LICENSE",
+  "licenseEvidence": "Preassigned attributed repository license covers code; only fixed recognized features and origin retained, never authored posts or page text.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Preassigned repository deployment/build and absence evidence, independent of collector and detector output",
+  "groundTruthEvidence": [
+    "https://github.com/caltechmsc/site-next/blob/main/README.md",
+    "https://github.com/caltechmsc/site-next/blob/main/package.json"
+  ],
+  "collectorRevision": "f04-production-2026-11-04",
+  "ruleCatalogRevision": "f04-1-29-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Only origin and fixed recognized collector features; no HTML, text, raw paths, queries, form values, headers or cookies.",
+  "observableFeatures": [],
+  "fixtureArtifactHash": "sha256:81824fdcca2fdd2cc0fa1e7b97a98462c4e7995c9c3493f9d450f39bcef57b60",
+  "reviewStatus": "accepted-held-out"
+}

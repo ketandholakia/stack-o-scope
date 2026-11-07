@@ -1,0 +1,39 @@
+{
+  "id": "f04-dev-0003",
+  "split": "development",
+  "technologyIds": ["vue", "bootstrap"],
+  "versionTruth": { "vue": "unknown", "bootstrap": "5.1.3" },
+  "sourceUrl": "https://middlemarch.netlify.app",
+  "registrableDomain": "middlemarch.netlify.app",
+  "sourceFamily": "pineviewlabs-middlemarch-source-and-deployment",
+  "licenseId": "MIT",
+  "licenseUrl": "https://github.com/pineviewlabs/middlemarch/blob/main/LICENSE",
+  "licenseEvidence": "The repository is MIT licensed and README explicitly identifies the live Netlify deployment; no page copy, images or scripts are retained.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Repository deployment attribution, exact Vue dependency and Bootstrap source inclusion",
+  "groundTruthEvidence": [
+    "https://github.com/pineviewlabs/middlemarch/blob/main/README.md",
+    "https://github.com/pineviewlabs/middlemarch/blob/main/package.json",
+    "https://github.com/pineviewlabs/middlemarch/blob/main/index.html"
+  ],
+  "collectorRevision": "f04-production-2026-11-04",
+  "ruleCatalogRevision": "f04-1-29-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Only origin, source availability and recognized fixed features retained; no HTML, text, raw URL, path, query, cookies, headers or form data.",
+  "observableFeatures": [
+    { "source": "html-marker", "key": "marker", "value": "vue-root" },
+    { "source": "resource-url", "key": "asset", "value": "bootstrap", "version": "5.1.3" }
+  ],
+  "fixtureArtifactHash": "sha256:95aeee6bbc13e2510d159f0a7a3a61a3f7ae709454f4ba0b966d5b1ac3793e9c",
+  "reviewStatus": "accepted-development"
+}

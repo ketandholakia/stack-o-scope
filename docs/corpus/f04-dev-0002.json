@@ -1,0 +1,38 @@
+{
+  "id": "f04-dev-0002",
+  "split": "development",
+  "technologyIds": ["nextjs"],
+  "versionTruth": { "nextjs": "unknown" },
+  "sourceUrl": "https://mldangelo.com",
+  "registrableDomain": "mldangelo.com",
+  "sourceFamily": "mldangelo-personal-site-source-and-deployment",
+  "licenseId": "MIT",
+  "licenseUrl": "https://github.com/mldangelo/personal-site/blob/main/LICENSE",
+  "licenseEvidence": "Repository README explicitly links the deployed site, states code is MIT and identifies a statically exported Next.js build. No personal content or visual assets retained.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Repository deployment attribution, package dependency and build script",
+  "groundTruthEvidence": [
+    "https://github.com/mldangelo/personal-site/blob/main/README.md",
+    "https://github.com/mldangelo/personal-site/blob/main/package.json"
+  ],
+  "collectorRevision": "f04-production-2026-11-04",
+  "ruleCatalogRevision": "f04-1-29-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Only origin, source availability and recognized fixed features retained; no HTML, text, raw URL, path, query, cookies, headers or form data.",
+  "observableFeatures": [
+    { "source": "resource-url", "key": "asset", "value": "nextjs" },
+    { "source": "script-url", "key": "asset", "value": "nextjs" }
+  ],
+  "fixtureArtifactHash": "sha256:e43b5d46c344df5fd3a849ba7301ba5a4cea738b2ebd4d220217a105e9991447",
+  "reviewStatus": "accepted-development"
+}

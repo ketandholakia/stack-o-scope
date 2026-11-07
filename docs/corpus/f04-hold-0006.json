@@ -1,0 +1,43 @@
+{
+  "id": "f04-hold-0006",
+  "split": "held-out",
+  "technologyIds": ["gatsby"],
+  "versionTruth": {
+    "gatsby": "unknown"
+  },
+  "sourceUrl": "https://blog.scottnonnenberg.com",
+  "registrableDomain": "scottnonnenberg.com",
+  "sourceFamily": "scottnonnenberg-blog-gatsby-vercel",
+  "licenseId": "MIT-code; posts-all-rights-reserved",
+  "licenseUrl": "https://github.com/scottnonnenberg/blog/blob/main/README.md",
+  "licenseEvidence": "Preassigned attributed repository license covers code; only fixed recognized features and origin retained, never authored posts or page text.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Preassigned repository deployment/build and absence evidence, independent of collector and detector output",
+  "groundTruthEvidence": [
+    "https://github.com/scottnonnenberg/blog/blob/main/README.md",
+    "https://github.com/scottnonnenberg/blog/blob/main/package.json"
+  ],
+  "collectorRevision": "f04-production-2026-11-04",
+  "ruleCatalogRevision": "f04-1-29-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Only origin and fixed recognized collector features; no HTML, text, raw paths, queries, form values, headers or cookies.",
+  "observableFeatures": [
+    {
+      "source": "dom",
+      "key": "marker",
+      "value": "gatsby-root"
+    }
+  ],
+  "fixtureArtifactHash": "sha256:4f163cb24c249a9dd99b99052e50ab68772445ee24b4de126afa04dab859a944",
+  "reviewStatus": "accepted-held-out"
+}

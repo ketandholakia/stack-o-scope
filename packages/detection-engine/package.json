@@ -1,0 +1,17 @@
+{
+  "name": "@stack-o-scope/detection-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "pnpm --dir ../.. typecheck:engine",
+    "test": "pnpm --dir ../.. exec vitest run packages/detection-engine/tests",
+    "benchmark": "pnpm --dir ../.. benchmark:engine"
+  },
+  "dependencies": {
+    "@stack-o-scope/shared": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

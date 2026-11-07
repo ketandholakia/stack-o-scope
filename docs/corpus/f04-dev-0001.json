@@ -1,0 +1,35 @@
+{
+  "id": "f04-dev-0001",
+  "split": "development",
+  "technologyIds": ["fathom"],
+  "versionTruth": { "fathom": "unknown" },
+  "sourceUrl": "https://getbootstrap.com",
+  "registrableDomain": "getbootstrap.com",
+  "sourceFamily": "project-documentation-site",
+  "licenseId": "CC-BY-3.0",
+  "licenseUrl": "https://github.com/twbs/bootstrap/blob/v5.3.8/README.md",
+  "licenseEvidence": "The Bootstrap repository README states that the documentation is licensed CC BY 3.0. The retained artifact contains only allowlisted, non-text collector output, not page copy or markup.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Independent project attribution and version metadata",
+  "groundTruthEvidence": [
+    "https://getbootstrap.com/docs/5.3/about/license/ (the rendered documentation footer identifies Analytics by Fathom and identifies Bootstrap v5.3.8)",
+    "https://usefathom.com/docs/script/embed (Fathom's official documentation specifies its browser embed; corroborates attribution interpretation, not the collector output)"
+  ],
+  "collectorRevision": "f04-batch-alpine-chartjs-bulma-fathom",
+  "ruleCatalogRevision": "32-registry-27-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Captured page markup was processed in memory only. Persisted output contains source status and the fixed `script-url/asset=fathom` token only. Query values, the page path, script attributes/site ID, page text, markup, cookies, headers, and arbitrary asset URLs were not retained.",
+  "observableFeatures": [{ "source": "script-url", "key": "asset", "value": "fathom" }],
+  "fixtureArtifactHash": "sha256:1113966c6fd3b5ec71befffa4fad553c81aae62ef0ad6545f3bfce48aae65ed6",
+  "reviewStatus": "accepted-development"
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@stack-o-scope/contract-prototype",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@11.21.0",
+  "type": "module",
+  "description": "Compatibility package; authoritative contracts live in packages/shared",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm --dir ../.. typecheck:shared",
+    "test": "pnpm --dir ../.. exec vitest run packages/shared/tests/contracts.test.ts",
+    "check": "pnpm typecheck && pnpm test"
+  },
+  "dependencies": {
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}

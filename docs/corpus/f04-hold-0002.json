@@ -1,0 +1,43 @@
+{
+  "id": "f04-hold-0002",
+  "split": "held-out",
+  "technologyIds": ["gatsby"],
+  "versionTruth": {
+    "gatsby": "unknown"
+  },
+  "sourceUrl": "https://v4.brittanychiang.com",
+  "registrableDomain": "brittanychiang.com",
+  "sourceFamily": "bchiang7-v4-source-and-deployment",
+  "licenseId": "MIT",
+  "licenseUrl": "https://github.com/bchiang7/v4/blob/main/LICENSE",
+  "licenseEvidence": "The v4 repository homepage points to the separate v4 deployment; README attributes its Gatsby build. Repository code is MIT licensed; only origin and sanitized features retained.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Preassigned repository deployment and source/build attribution, independent of collector output",
+  "groundTruthEvidence": [
+    "https://github.com/bchiang7/v4/blob/main/README.md",
+    "https://github.com/bchiang7/v4/blob/main/package.json"
+  ],
+  "collectorRevision": "f04-production-2026-11-04",
+  "ruleCatalogRevision": "f04-1-29-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Only origin and fixed recognized collector features; no HTML, text, raw paths, queries, form values, headers or cookies.",
+  "observableFeatures": [
+    {
+      "source": "dom",
+      "key": "marker",
+      "value": "gatsby-root"
+    }
+  ],
+  "fixtureArtifactHash": "sha256:4f163cb24c249a9dd99b99052e50ab68772445ee24b4de126afa04dab859a944",
+  "reviewStatus": "accepted-held-out"
+}

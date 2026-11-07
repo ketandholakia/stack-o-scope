@@ -1,0 +1,49 @@
+{
+  "id": "f04-dev-0009",
+  "split": "development",
+  "technologyIds": ["nextjs"],
+  "versionTruth": {
+    "nextjs": "unknown"
+  },
+  "sourceUrl": "https://www.techwithshrijal.com",
+  "registrableDomain": "techwithshrijal.com",
+  "sourceFamily": "shricodev-next-app-portfolio-vercel",
+  "licenseId": "MIT",
+  "licenseUrl": "https://github.com/shricodev/portfolio/blob/main/LICENSE",
+  "licenseEvidence": "Owner-attributed source/build and MIT code license; only recognized non-text technology features and origin retained.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Preregistered owner-attributed deployment and source build independent of collector/detector output",
+  "groundTruthEvidence": [
+    "https://github.com/shricodev/portfolio/blob/main/README.md",
+    "https://github.com/shricodev/portfolio/blob/main/package.json",
+    "https://github.com/shricodev/portfolio/blob/main/next.config.ts"
+  ],
+  "collectorRevision": "f04-production-2026-11-04",
+  "ruleCatalogRevision": "f04-1-29-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Only fixed recognized collector features and origin; no HTML, page text, arbitrary URL paths or queries, form inputs, cookies or headers.",
+  "observableFeatures": [
+    {
+      "source": "resource-url",
+      "key": "asset",
+      "value": "nextjs"
+    },
+    {
+      "source": "script-url",
+      "key": "asset",
+      "value": "nextjs"
+    }
+  ],
+  "fixtureArtifactHash": "sha256:e43b5d46c344df5fd3a849ba7301ba5a4cea738b2ebd4d220217a105e9991447",
+  "reviewStatus": "accepted-development"
+}

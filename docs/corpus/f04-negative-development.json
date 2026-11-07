@@ -1,0 +1,94 @@
+{
+  "split": "development",
+  "qualification": "Source-backed absence of the specific application framework or CSS package in the attributed public build; no absence inferred from detector output. These are technology-page labels on four previously accepted deployment records, not four new deployment records.",
+  "labels": [
+    {
+      "recordId": "f04-dev-0002",
+      "technologyId": "astro",
+      "class": "ordinary-negative",
+      "groundTruthEvidence": [
+        "https://github.com/mldangelo/personal-site/blob/main/package.json",
+        "https://github.com/mldangelo/personal-site/blob/main/next.config.mjs",
+        "https://github.com/mldangelo/personal-site/blob/main/README.md"
+      ],
+      "basis": "Attributed deployed site uses a Next.js static-export build; its declared dependencies and build configuration do not include Astro or its build pipeline. This does not label other analytics or hosted integrations absent."
+    },
+    {
+      "recordId": "f04-dev-0003",
+      "technologyId": "nextjs",
+      "class": "ordinary-negative",
+      "groundTruthEvidence": [
+        "https://github.com/pineviewlabs/middlemarch/blob/main/package.json",
+        "https://github.com/pineviewlabs/middlemarch/blob/main/vite.config.js",
+        "https://github.com/pineviewlabs/middlemarch/blob/main/index.html"
+      ],
+      "basis": "The exact attributed demo is a Vue/Vite entrypoint with Vite build and no Next.js dependency or Next.js build; the source index declares the application's entrypoint and styles."
+    },
+    {
+      "recordId": "f04-dev-0004",
+      "technologyId": "vue",
+      "class": "ordinary-negative",
+      "groundTruthEvidence": [
+        "https://github.com/mun-lang/website/blob/main/package.json",
+        "https://github.com/mun-lang/website/blob/main/gatsby-config.js",
+        "https://github.com/mun-lang/website/blob/main/README.md"
+      ],
+      "basis": "The independently attributed official site is built with Gatsby and React; its build script, dependencies and site configuration show no Vue package or Vue integration."
+    },
+    {
+      "recordId": "f04-dev-0005",
+      "technologyId": "gatsby",
+      "class": "ordinary-negative",
+      "groundTruthEvidence": [
+        "https://github.com/rogerchappel/roger-website/blob/main/package.json",
+        "https://github.com/rogerchappel/roger-website/blob/main/astro.config.mjs",
+        "https://github.com/rogerchappel/roger-website/blob/main/src/layouts/BaseLayout.astro"
+      ],
+      "basis": "The author-attributed site builds with Astro; its package and configuration do not include Gatsby or a Gatsby build pipeline."
+    },
+    {
+      "recordId": "f04-dev-0005",
+      "technologyId": "bootstrap",
+      "class": "ordinary-negative",
+      "groundTruthEvidence": [
+        "https://github.com/rogerchappel/roger-website/blob/main/package.json",
+        "https://github.com/rogerchappel/roger-website/blob/main/astro.config.mjs",
+        "https://github.com/rogerchappel/roger-website/blob/main/src/layouts/BaseLayout.astro"
+      ],
+      "basis": "The attributed source explicitly identifies Tailwind as its stylesheet framework; dependencies/config declare Tailwind, not Bootstrap, and the homepage layout has no Bootstrap CSS inclusion."
+    },
+    {
+      "recordId": "f04-dev-0002",
+      "technologyId": "gatsby",
+      "class": "hard-negative",
+      "groundTruthEvidence": [
+        "https://github.com/mldangelo/personal-site/blob/main/package.json",
+        "https://github.com/mldangelo/personal-site/blob/main/next.config.mjs",
+        "https://github.com/mldangelo/personal-site/blob/main/README.md"
+      ],
+      "basis": "Next.js site shares the React/React DOM runtime and prerendered output with Gatsby, but explicitly builds through Next.js static export and does not declare Gatsby; shared React is a misleading framework clue, not Gatsby proof."
+    },
+    {
+      "recordId": "f04-dev-0003",
+      "technologyId": "nuxt",
+      "class": "hard-negative",
+      "groundTruthEvidence": [
+        "https://github.com/pineviewlabs/middlemarch/blob/main/package.json",
+        "https://github.com/pineviewlabs/middlemarch/blob/main/vite.config.js",
+        "https://github.com/pineviewlabs/middlemarch/blob/main/index.html"
+      ],
+      "basis": "Vue 3 application has the same underlying runtime as Nuxt and a Vue root, but the attributed build is direct Vite with a Vue plugin and source entrypoint, not Nuxt; generic Vue signals are misleading for Nuxt attribution."
+    },
+    {
+      "recordId": "f04-dev-0004",
+      "technologyId": "nextjs",
+      "class": "hard-negative",
+      "groundTruthEvidence": [
+        "https://github.com/mun-lang/website/blob/main/package.json",
+        "https://github.com/mun-lang/website/blob/main/gatsby-config.js",
+        "https://github.com/mun-lang/website/blob/main/README.md"
+      ],
+      "basis": "Gatsby site uses React and React DOM with prerendered pages, overlapping the Next.js frontend stack, but the attributed build and configuration use Gatsby instead of Next.js; React alone is a misleading Next.js clue."
+    }
+  ]
+}

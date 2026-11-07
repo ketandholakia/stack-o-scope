@@ -1,0 +1,37 @@
+{
+  "id": "f04-hold-0005",
+  "split": "held-out",
+  "technologyIds": ["astro"],
+  "versionTruth": {
+    "astro": "unknown"
+  },
+  "sourceUrl": "https://30daysof.github.io",
+  "registrableDomain": "30daysof.github.io",
+  "sourceFamily": "30daysof-starlight-source-and-deployment",
+  "licenseId": "MIT",
+  "licenseUrl": "https://github.com/30DaysOf/astro-starlight-ghpages/blob/main/LICENSE",
+  "licenseEvidence": "Repository README explicitly links its own GitHub Pages deployment and documents its Astro Starlight build; license covers source, no prose copied. Repository code is MIT licensed; only origin and sanitized features retained.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Preassigned repository deployment and source/build attribution, independent of collector output",
+  "groundTruthEvidence": [
+    "https://github.com/30DaysOf/astro-starlight-ghpages/blob/main/README.md",
+    "https://github.com/30DaysOf/astro-starlight-ghpages/blob/main/website/package.json"
+  ],
+  "collectorRevision": "f04-production-2026-11-04",
+  "ruleCatalogRevision": "f04-1-29-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Only origin and fixed recognized collector features; no HTML, text, raw paths, queries, form values, headers or cookies.",
+  "observableFeatures": [],
+  "fixtureArtifactHash": "sha256:81824fdcca2fdd2cc0fa1e7b97a98462c4e7995c9c3493f9d450f39bcef57b60",
+  "reviewStatus": "accepted-held-out"
+}

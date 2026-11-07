@@ -1,0 +1,32 @@
+{
+  "reservationHashes": {
+    "f04-development-recall-reservation.json": "sha256:391cad12647a28d20351da757e9d2899340d8888ef171134d263a29576102464",
+    "f04-development-recall-supplement.json": "sha256:a50455c91d6a64320cae33e38f06d06f82ed1662a59fb0e1426061c23632959a",
+    "f04-development-recall-astro-supplement.json": "sha256:9a555254e1eff2ee4c8a3956aa4b02d6498b213b4d9f45cb5ce515e34c848c6a"
+  },
+  "scope": "Development-only positive recall investigation; no new negative labels, held-out tuning or detector revisions.",
+  "candidates": [
+    {
+      "id": "f04-dev-0007",
+      "status": "rejected",
+      "reason": "Assigned ruhulamin.dev returned HTTP 200 only after redirecting to www.ruhulamin.dev; frozen exact-host criterion failed. Do not substitute the redirected host."
+    },
+    {
+      "id": "f04-dev-0008",
+      "status": "rejected-unresolved-attribution",
+      "reason": "Astro source/build attribution and exact-host HTTP 200 were available, but collected Cloudflare Web Analytics feature lacks independent deployed-product attribution; retained sanitized projection in f04-recall-rejected-0008.json, excluded from metrics."
+    },
+    {
+      "id": "f04-dev-0009",
+      "status": "accepted-development",
+      "artifactHash": "sha256:e43b5d46c344df5fd3a849ba7301ba5a4cea738b2ebd4d220217a105e9991447",
+      "reason": "Owner-attributed MIT Next.js App Router source at exact www.techwithshrijal.com host; recognized script/resource assets, available collection sources, no root marker. FN retained."
+    },
+    {
+      "id": "f04-dev-0010",
+      "status": "accepted-development",
+      "artifactHash": "sha256:81824fdcca2fdd2cc0fa1e7b97a98462c4e7995c9c3493f9d450f39bcef57b60",
+      "reason": "Owner-attributed MIT Astro source at exact cristianrcv.netlify.app host; available collection sources, no recognized features. FN retained."
+    }
+  ]
+}

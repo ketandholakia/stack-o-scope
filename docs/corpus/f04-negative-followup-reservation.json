@@ -1,0 +1,101 @@
+{
+  "status": "frozen-before-collection",
+  "batch": "f04-negative-followup-2026-11-04",
+  "catalogRevision": "f04-1-29-enabled",
+  "collectorRevision": "f04-production-2026-11-04",
+  "splitPolicy": "Unique registrable domain and independent attributed repository/deployment lineage; no previously observed held-out or development domain reused across splits. Exactly the labels below are evaluated; no post-collection additions.",
+  "acceptanceCriteria": "Assigned host returns HTTP 200, owner-attributed licensed code and exact deployment/build correspondence remain credible, fixed positive and negative technology truths are supported independently by repository source and homepage entry/build; hard confounder is specific and source-backed. Required rule evidence source must be available. Hash sanitized canonical collector projection; do not retain page HTML/text, paths, queries, cookie values, form values, headers or personal IDs. Retain misses and false positives on valid labels; reject or mark unresolved independently of detector output. Different-host redirect, wrong deployment/build, mixed product evidence, ambiguous copyright, unavailable required source, or absent specific confounder excludes only the affected record/label with disposition logged.",
+  "candidates": [
+    {
+      "id": "f04-hold-0009",
+      "split": "held-out",
+      "url": "https://bulma.io",
+      "registrableDomain": "bulma.io",
+      "sourceFamily": "jgthms-bulma-official-docs-jekyll",
+      "repository": "https://github.com/jgthms/bulma",
+      "branch": "main",
+      "licenseId": "MIT",
+      "licenseEvidence": "https://github.com/jgthms/bulma/blob/main/LICENSE",
+      "positiveTechnologyIds": ["bulma"],
+      "groundTruthEvidence": [
+        "https://github.com/jgthms/bulma/blob/main/docs/_config.yml",
+        "https://github.com/jgthms/bulma/blob/main/docs/package.json",
+        "https://github.com/jgthms/bulma/blob/main/docs/website.scss"
+      ],
+      "labels": [
+        {
+          "technologyId": "gatsby",
+          "class": "ordinary-negative",
+          "absenceBasis": "The attributed docs build is Jekyll plus Bulma Sass, without Gatsby dependency or Gatsby build; verify the homepage source does not import Gatsby."
+        },
+        {
+          "technologyId": "bootstrap",
+          "class": "hard-negative",
+          "absenceBasis": "Official documentation stylesheet compiles Bulma Sass rather than importing Bootstrap CSS; verify homepage layout and CSS imports before acceptance.",
+          "confounder": "The official Bulma docs style source names a $bootstrap color and the site links its 'Coming from Bootstrap' comparison: explicit rival product references can resemble Bootstrap identity without Bootstrap styling. Reject this hard label if homepage actually loads Bootstrap or that concrete naming cue does not apply."
+        }
+      ]
+    },
+    {
+      "id": "f04-hold-0010",
+      "split": "held-out",
+      "url": "https://piyushmehta.com",
+      "registrableDomain": "piyushmehta.com",
+      "sourceFamily": "piyush97-astro-react-cloudflare-workers",
+      "repository": "https://github.com/piyush97/PiyushMehta.com",
+      "branch": "main",
+      "licenseId": "MIT",
+      "licenseEvidence": "https://github.com/piyush97/PiyushMehta.com/blob/main/LICENSE",
+      "positiveTechnologyIds": ["astro"],
+      "groundTruthEvidence": [
+        "https://github.com/piyush97/PiyushMehta.com/blob/main/README.md",
+        "https://github.com/piyush97/PiyushMehta.com/blob/main/package.json",
+        "https://github.com/piyush97/PiyushMehta.com/blob/main/astro.config.mjs"
+      ],
+      "labels": [
+        {
+          "technologyId": "vue",
+          "class": "ordinary-negative",
+          "absenceBasis": "Author-attributed site uses Astro/React islands with no Vue integration or package; verify homepage React/Astro entry and no Vue import."
+        },
+        {
+          "technologyId": "nextjs",
+          "class": "hard-negative",
+          "absenceBasis": "Author-attributed deployment uses Astro with React integration and Cloudflare Workers, not Next.js; no Next build or package in source.",
+          "confounder": "React 19 and React DOM interactive islands produce a real React frontend, but the application routing/build is Astro rather than Next.js."
+        }
+      ]
+    },
+    {
+      "id": "f04-dev-0006",
+      "split": "development",
+      "url": "https://samay15jan.com",
+      "registrableDomain": "samay15jan.com",
+      "sourceFamily": "samay15jan-astro-react-oci-portfolio",
+      "repository": "https://github.com/samay15jan/Portfolio",
+      "branch": "portfolio-3",
+      "licenseId": "MIT",
+      "licenseEvidence": "https://github.com/samay15jan/Portfolio/blob/portfolio-3/LICENSE",
+      "positiveTechnologyIds": ["astro"],
+      "groundTruthEvidence": [
+        "https://github.com/samay15jan/Portfolio/blob/portfolio-3/README.md",
+        "https://github.com/samay15jan/Portfolio/blob/portfolio-3/package.json",
+        "https://github.com/samay15jan/Portfolio/blob/portfolio-3/astro.config.mjs"
+      ],
+      "labels": [
+        {
+          "technologyId": "nextjs",
+          "class": "hard-negative",
+          "absenceBasis": "Deployed portfolio is built through Astro/React on OCI, not Next.js; no Next.js package or build.",
+          "confounder": "Site's actual React/React DOM interactive UI overlaps the React frontend of Next.js, but Astro owns page generation and routing."
+        },
+        {
+          "technologyId": "gatsby",
+          "class": "hard-negative",
+          "absenceBasis": "Deployed portfolio is built through Astro/React rather than Gatsby; no Gatsby package or build.",
+          "confounder": "React/React DOM plus generated portfolio pages overlap Gatsby's React/static-page stack; Astro is the documented generator."
+        }
+      ]
+    }
+  ]
+}

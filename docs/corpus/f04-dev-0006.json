@@ -1,0 +1,44 @@
+{
+  "id": "f04-dev-0006",
+  "split": "development",
+  "technologyIds": ["astro"],
+  "versionTruth": {
+    "astro": "unknown"
+  },
+  "sourceUrl": "https://samay15jan.com",
+  "registrableDomain": "samay15jan.com",
+  "sourceFamily": "samay15jan-astro-react-oci-portfolio",
+  "licenseId": "MIT",
+  "licenseUrl": "https://github.com/samay15jan/Portfolio/blob/portfolio-3/LICENSE",
+  "licenseEvidence": "Preassigned attributed repository/build and code license; only origin and allowlisted non-text technology features retained.",
+  "collectedAt": "2026-11-04",
+  "groundTruthMethod": "Frozen repository deployment/build attribution independent of collector and detector output",
+  "groundTruthEvidence": [
+    "https://github.com/samay15jan/Portfolio/blob/portfolio-3/README.md",
+    "https://github.com/samay15jan/Portfolio/blob/portfolio-3/package.json",
+    "https://github.com/samay15jan/Portfolio/blob/portfolio-3/astro.config.mjs"
+  ],
+  "collectorRevision": "f04-production-2026-11-04",
+  "ruleCatalogRevision": "f04-1-29-enabled",
+  "sourceAvailability": {
+    "dom": "available",
+    "js-global": "unavailable",
+    "script-url": "available",
+    "meta": "available",
+    "html-marker": "available",
+    "header": "unavailable",
+    "cookie-name": "available",
+    "resource-url": "available",
+    "css": "available"
+  },
+  "sanitization": "Only origin and recognized collector features; no HTML, page text, arbitrary paths, queries, headers, form inputs or cookie values.",
+  "observableFeatures": [
+    {
+      "source": "html-marker",
+      "key": "marker",
+      "value": "astro-island"
+    }
+  ],
+  "fixtureArtifactHash": "sha256:bfd2aaa8c33d13452b686f36039bbe59b6281e7e4c13c0e1c729733375a7f711",
+  "reviewStatus": "accepted-development"
+}
