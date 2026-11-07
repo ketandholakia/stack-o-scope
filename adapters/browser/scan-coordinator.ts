@@ -288,7 +288,9 @@ export class ScanCoordinator {
         if (timeout !== undefined) clearTimeout(timeout);
       });
       if (!active()) return;
-      if (!(await this.platform.stillCurrent(target))) {
+      const currentAfterCollection = await this.platform.stillCurrent(target);
+      if (!active()) return;
+      if (!currentAfterCollection) {
         await this.finish(scanId, 'failed', 'NAVIGATED');
         return;
       }
@@ -331,7 +333,9 @@ export class ScanCoordinator {
       });
       const report = this.platform.detect?.(collection);
       if (!active()) return;
-      if (!(await this.platform.stillCurrent(target))) {
+      const currentBeforePublish = await this.platform.stillCurrent(target);
+      if (!active()) return;
+      if (!currentBeforePublish) {
         await this.finish(scanId, 'failed', 'NAVIGATED');
         return;
       }
@@ -361,9 +365,12 @@ export class ScanCoordinator {
   ): Promise<void> {
     const session = await this.readSession();
     const job = session.jobs.find((entry) => entry.scanId === scanId);
-    if (!job || ['collected', 'failed', 'interrupted', 'superseded'].includes(job.state)) return;
+    if (!job || ['failed', 'interrupted', 'superseded'].includes(job.state)) return;
     await this.updateJob({
-      ...job,
+      scanId: job.scanId,
+      tabId: job.tabId,
+      requestedAt: job.requestedAt,
+      storageWarning: job.storageWarning,
       state,
       code: state === 'interrupted' ? 'INTERRUPTED' : code,
       updatedAt: this.platform.now(),

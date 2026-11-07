@@ -158,16 +158,18 @@ export function isolatedCollector(): unknown {
     }
     return undefined;
   };
+  const incompleteTraversal = (status: 'failed' | 'truncated') => {
+    for (const source of ['dom', 'html-marker', 'meta', 'script-url', 'resource-url', 'css'])
+      fail(source, status);
+  };
   try {
     const root = document.documentElement;
     if (!root) throw new Error('missing-root');
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
-    let node: Node | null;
-    while ((node = walker.nextNode())) {
+    for (let node: Node | null = root; node; node = walker.nextNode()) {
       if (stop) break;
       if (++visited > limits.nodes || performance.now() - started > limits.ms) {
-        for (const source of ['dom', 'html-marker', 'meta', 'script-url', 'resource-url', 'css'])
-          fail(source, 'truncated');
+        incompleteTraversal('truncated');
         break;
       }
       const element = node as Element;
@@ -227,6 +229,7 @@ export function isolatedCollector(): unknown {
         const source = isScript ? 'script-url' : 'resource-url';
         if (++resources > limits.resources) {
           fail(source, 'truncated');
+          stop = true;
           break;
         }
         const raw = element.getAttribute(isScript ? 'src' : 'href');
@@ -248,8 +251,9 @@ export function isolatedCollector(): unknown {
         }
       }
     }
+    if (stop) incompleteTraversal('truncated');
   } catch {
-    fail('dom', 'failed');
+    incompleteTraversal('failed');
   }
   try {
     const cookieText = document.cookie;

@@ -1,0 +1,133 @@
+{
+  "verifiedAt": "2026-11-07T08:33:51.086Z",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/156.0.8078.4",
+    "revision": "@f842f52ef39fd97b449eb27cff414bf05a98ddce",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+    "jsVersion": "15.6.75"
+  },
+  "extensionId": "dilbbjppoinepjhohdokjfkgpnhefhll",
+  "fixtureOrigin": "http://127.0.0.1:59018",
+  "method": {
+    "workerDebuggerAttached": false,
+    "forcedStopOrStart": false,
+    "observer": "ServiceWorker lifecycle events via controlled ordinary-page CDP session",
+    "uiPollingClosedBeforeIdle": true
+  },
+  "firstIdleBegin": "2026-11-07T08:30:19.489Z",
+  "secondIdleBegin": "2026-11-07T08:32:24.520Z",
+  "uiWakeBegin": "2026-11-07T08:33:19.582Z",
+  "lifecycle": [
+    {
+      "at": "2026-11-07T08:30:19.482Z",
+      "state": "running",
+      "targetId": "925EB6845B83AF2F76669761C0F9F8F4"
+    },
+    {
+      "at": "2026-11-07T08:30:19.767Z",
+      "state": "running",
+      "targetId": "925EB6845B83AF2F76669761C0F9F8F4"
+    },
+    {
+      "at": "2026-11-07T08:30:19.913Z",
+      "state": "running",
+      "targetId": "925EB6845B83AF2F76669761C0F9F8F4"
+    },
+    {
+      "at": "2026-11-07T08:30:49.227Z",
+      "state": "stopping",
+      "targetId": "925EB6845B83AF2F76669761C0F9F8F4"
+    },
+    {
+      "at": "2026-11-07T08:30:49.234Z",
+      "state": "stopped"
+    },
+    {
+      "at": "2026-11-07T08:31:13.398Z",
+      "state": "starting"
+    },
+    {
+      "at": "2026-11-07T08:31:13.398Z",
+      "state": "starting",
+      "targetId": "BF66B9E3B3FF6C5F7B710A66E6D5A36E"
+    },
+    {
+      "at": "2026-11-07T08:31:13.416Z",
+      "state": "starting",
+      "targetId": "BF66B9E3B3FF6C5F7B710A66E6D5A36E"
+    },
+    {
+      "at": "2026-11-07T08:31:13.850Z",
+      "state": "running",
+      "targetId": "BF66B9E3B3FF6C5F7B710A66E6D5A36E"
+    },
+    {
+      "at": "2026-11-07T08:31:34.531Z",
+      "state": "running",
+      "targetId": "BF66B9E3B3FF6C5F7B710A66E6D5A36E"
+    },
+    {
+      "at": "2026-11-07T08:32:24.555Z",
+      "state": "running",
+      "targetId": "BF66B9E3B3FF6C5F7B710A66E6D5A36E"
+    },
+    {
+      "at": "2026-11-07T08:32:54.550Z",
+      "state": "stopping",
+      "targetId": "BF66B9E3B3FF6C5F7B710A66E6D5A36E"
+    },
+    {
+      "at": "2026-11-07T08:32:54.552Z",
+      "state": "stopped"
+    },
+    {
+      "at": "2026-11-07T08:33:19.613Z",
+      "state": "stopped"
+    },
+    {
+      "at": "2026-11-07T08:33:19.741Z",
+      "state": "starting"
+    },
+    {
+      "at": "2026-11-07T08:33:19.741Z",
+      "state": "starting",
+      "targetId": "1405646A834E2EF14954EE2B52DC03D7"
+    },
+    {
+      "at": "2026-11-07T08:33:19.744Z",
+      "state": "starting",
+      "targetId": "1405646A834E2EF14954EE2B52DC03D7"
+    },
+    {
+      "at": "2026-11-07T08:33:19.783Z",
+      "state": "running",
+      "targetId": "1405646A834E2EF14954EE2B52DC03D7"
+    }
+  ],
+  "checks": {
+    "firstSessionUnchanged": true,
+    "priorJobRpcState": "failed",
+    "priorJobRpcCode": "NAVIGATED",
+    "postWakeScanId": "scan-a778b7cf-ccc6-462a-9624-65d89ae44416",
+    "postWakeScanState": "completed",
+    "postWakeStorageWarning": false,
+    "postWakeDetections": [
+      {
+        "technologyId": "wordpress",
+        "confidence": 60,
+        "version": "6.7.1"
+      },
+      {
+        "technologyId": "vue",
+        "confidence": 50
+      }
+    ],
+    "secondSessionUnchanged": true,
+    "restoredCompletedState": "completed",
+    "restoredCompletedScanId": "scan-a778b7cf-ccc6-462a-9624-65d89ae44416",
+    "restoredCompletedStorageWarning": false,
+    "sessionCanaryHits": []
+  },
+  "buildSha256": "a27193129b4dd020483442d05e153631a6b6672b04dbc780acf3e3e28b50f6a7"
+}

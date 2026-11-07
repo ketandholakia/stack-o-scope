@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { detectionEngine } from '@stack-o-scope/detection-engine';
+import { ScanSessionSchema } from '@stack-o-scope/shared';
 import { productionRuleRegistry } from '@stack-o-scope/detection-rules';
 import {
   ScanCoordinator,
@@ -67,6 +68,78 @@ async function waitForTerminal(coordinator: ScanCoordinator, scanId: string) {
 
 describe('scan orchestration', () => {
   afterEach(() => vi.useRealTimers());
+  const detect: ScanPlatform['detect'] = (collection) =>
+    detectionEngine.detect(collection.snapshot, productionRuleRegistry.rules, {
+      detectedAt: collection.snapshot.capturedAt,
+      catalogVersion: productionRuleRegistry.catalogVersion,
+      durationMs: collection.durationMs,
+    });
+
+  test.each(['supersession', 'navigation'] as const)(
+    'discards completed report on %s and persists the next report',
+    async (transition) => {
+      const storage = new MemoryStorage();
+      const { platform, target } = createPlatform({ detect });
+      const coordinator = new ScanCoordinator(platform, storage);
+      const first = await coordinator.start(target.tabId);
+      expect((await waitForTerminal(coordinator, first.scanId)).state).toBe('completed');
+      if (transition === 'navigation') await coordinator.navigationChanged(target.tabId);
+      const second = await coordinator.start(target.tabId);
+      expect(await waitForTerminal(coordinator, second.scanId)).toMatchObject({
+        state: 'completed',
+        storageWarning: false,
+      });
+      const session = ScanSessionSchema.parse(storage.values.get('scan-session-v1'));
+      expect(session.jobs[0]).toMatchObject({ scanId: second.scanId, state: 'completed' });
+      const invalidated = session.jobs.find((job) => job.scanId === first.scanId)!;
+      expect(invalidated.state).toBe(transition === 'navigation' ? 'failed' : 'superseded');
+      expect(invalidated).not.toHaveProperty('report');
+      expect(invalidated).not.toHaveProperty('collection');
+      const restarted = new ScanCoordinator(platform, storage);
+      expect(await restarted.get(second.scanId)).toMatchObject({
+        state: 'completed',
+        storageWarning: false,
+      });
+    },
+  );
+
+  test.each(['supersession', 'navigation'] as const)(
+    'keeps ownership after the final identity check during %s',
+    async (transition) => {
+      let release!: (value: boolean) => void;
+      let reached!: () => void;
+      const paused = new Promise<void>((resolve) => {
+        reached = resolve;
+      });
+      let checks = 0;
+      const { platform, target } = createPlatform({
+        detect,
+        stillCurrent: async () => {
+          if (++checks !== 2) return true;
+          reached();
+          return new Promise<boolean>((resolve) => {
+            release = resolve;
+          });
+        },
+      });
+      const storage = new MemoryStorage();
+      const coordinator = new ScanCoordinator(platform, storage);
+      const first = await coordinator.start(target.tabId);
+      await paused;
+      if (transition === 'navigation') await coordinator.navigationChanged(target.tabId);
+      else {
+        const second = await coordinator.start(target.tabId);
+        await waitForTerminal(coordinator, second.scanId);
+      }
+      release(true);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(await coordinator.get(first.scanId)).toMatchObject({
+        state: transition === 'navigation' ? 'failed' : 'superseded',
+      });
+      const session = ScanSessionSchema.parse(storage.values.get('scan-session-v1'));
+      expect(session.jobs.find((job) => job.scanId === first.scanId)).not.toHaveProperty('report');
+    },
+  );
   test('runs normalized production evidence through registry, report and session without private URLs', async () => {
     const storage = new MemoryStorage();
     let current = true;

@@ -223,6 +223,17 @@ export function collectPageEvidence(
     return true;
   };
 
+  const incompleteTraversal = (status: 'failed' | 'truncated') => {
+    for (const source of [
+      'dom',
+      'html-marker',
+      'meta',
+      'script-url',
+      'resource-url',
+      'css',
+    ] as const)
+      markIncomplete(sources, source, status);
+  };
   try {
     const root = document.documentElement;
     if (!root) throw new Error('document-root-unavailable');
@@ -230,20 +241,10 @@ export function collectPageEvidence(
       root,
       document.defaultView?.NodeFilter.SHOW_ELEMENT ?? 1,
     );
-    let node: Node | null;
-    while ((node = walker.nextNode())) {
+    for (let node: Node | null = root; node; node = walker.nextNode()) {
       if (exceeded) break;
       if (++visitedNodes > maxNodes || now() - startedAt > maxDurationMs) {
-        for (const source of [
-          'dom',
-          'html-marker',
-          'meta',
-          'script-url',
-          'resource-url',
-          'css',
-        ] as const) {
-          markIncomplete(sources, source, 'truncated');
-        }
+        incompleteTraversal('truncated');
         break;
       }
       const element = node as Element;
@@ -332,8 +333,9 @@ export function collectPageEvidence(
         }
       }
     }
+    if (exceeded) incompleteTraversal('truncated');
   } catch {
-    markIncomplete(sources, 'dom', 'failed');
+    incompleteTraversal('failed');
   }
 
   try {
