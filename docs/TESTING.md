@@ -51,3 +51,19 @@ Establish a repeatable baseline on recorded hardware: pure matching target p95 <
 Phase 0 CI must install with a frozen pnpm lockfile, check formatting, lint, strict types, unit tests, production build, and generated-manifest permissions/CSP; use independent checks where practical. Later add integration, corpus metrics, dependency/license audit and critical E2E. Commands become real package scripts before being documented as available.
 
 Release requires zero type/lint errors, passing unit/integration/critical E2E, all enabled rules' required fixtures, accuracy results, tested migration paths, successful reproducible build/package, manifest/privacy audit, and no known high/critical vulnerabilities. Manual browser check results must name OS/browser/version and date; unexecuted checks remain pending. Attach evidence to [release ticket F11](IMPLEMENTATION_TICKETS.md#f11--release-audit-and-packaging).
+
+## Measured accuracy (published 2026-11-09)
+
+Published per the formulas above, with denominators and N/A where a denominator is zero. No threshold, rule or label was changed to produce these numbers; calibration against the release targets remains blocked on F04's 50-ID / 4,500-label corpus gate.
+
+**Authored smoke/regression fixtures (not independent evidence).** Positive-only calibration: TP=29, FP=0, FN=0, TN=812 (29 positives over 29 enabled IDs). Expanded authored set: TP=29, FP=0, FN=0, TN=870 (29 positives, 2 absent). Reported versions: 8 of 29 detections report a version; 8/8 reported versions correct (version accuracy 1.00 over reported denominators), 21/29 unknown (unknown-version rate 21/29). Historical frozen holdouts (v2-v19) keep their recorded scores, including the known v2 Bootstrap false positive.
+
+**Independent corpus (docs/F04_INDEPENDENT_CORPUS.md, latest checkpoint: 18 deployments, 8 development / 10 held-out).** Development: TP=5, FP=0, FN=4, TN=10. Held-out: TP=3, FP=0, FN=7, TN=10. Version accuracy: N/A (all independent version truths unknown). Precision and FPR point ratios on these samples do not pass the Wilson-interval gates and are not representative; recall on held-out labels (3/10) is far below the 0.80 target.
+
+**Limitations.** Sample sizes are far too small to meet the release targets (precision ≥98%, recall ≥80%, absent-pair FPR ≤1%, reported-version accuracy ≥95%). Independent positives cover only a subset of enabled IDs. High-confidence labels, source ground truth and per-technology breakdowns require the F04 corpus expansion. No holdout labels were used for signature or threshold tuning.
+
+## Release audit evidence (2026-11-10)
+
+Automated: Windows 10.0.26100 x64, Node v26.13.0, pnpm 11.21.0 — full `pnpm check` exit 0 (format, lint, boundaries, three typechecks, 186 Vitest tests / 24 files, production build, extended manifest validation); Playwright E2E 10/10 on Chrome for Testing 156.0.8078.4 (2026-11-10, serial and parallel). Engine benchmark: median 36.37 ms / p95 87.2 ms (50 rules, 2,000 features, 3 warmups / 11 runs). Package: `.output/stack-o-scope-0.1.0-chrome.zip` SHA-256 `1e7e6a5d477ae765990326710914fff4b9ea43bfb87de22011e2f2d4b1107459`, content-inspected; two consecutive builds byte-identical on this machine/toolchain.
+
+Pending manual matrix (unexecuted checks remain pending, per the rule above): branded Chrome/Edge/other Chromium installs; native toolbar-granted multi-scan flow incl. history/compare with real archived data; native accessibility across the four panel views; natural running-collector interruption; browser-restart persistence of IndexedDB history.

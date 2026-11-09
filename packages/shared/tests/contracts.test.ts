@@ -4,6 +4,7 @@ import {
   CONTRACT_SCHEMA_VERSION,
   DetectionRuleSchema,
   DetectionSchema,
+  EVIDENCE_SOURCES,
   EvidenceSnapshotSchema,
   isAuthorizedExtensionUiSender,
   PredicateSchema,
@@ -560,4 +561,183 @@ test('privileged UI sender authorization is limited to exact bundled extension p
     assert.equal(isAuthorizedExtensionUiSender(sender, extensionId), false);
   }
   assert.equal(isAuthorizedExtensionUiSender(popup, 'not-an-extension-id'), false);
+});
+
+test('the evidence-source list is the authoritative, pinned source vocabulary', () => {
+  assert.deepEqual(EVIDENCE_SOURCES, [
+    'dom',
+    'js-global',
+    'script-url',
+    'meta',
+    'html-marker',
+    'header',
+    'cookie-name',
+    'resource-url',
+    'css',
+  ]);
+});
+
+test('history and settings RPC variants validate strictly', () => {
+  const base = { protocolVersion: PROTOCOL_VERSION, requestId: 'req-history-1' };
+  assert.equal(RequestSchema.safeParse({ ...base, type: 'history.list', limit: 25 }).success, true);
+  assert.equal(
+    RequestSchema.safeParse({
+      ...base,
+      type: 'history.list',
+      hostname: 'example.test',
+      technologyId: 'wordpress',
+      limit: 50,
+    }).success,
+    true,
+  );
+  // limit is bounded so a response can never exceed MAX_HISTORY_LIST reports.
+  assert.equal(
+    RequestSchema.safeParse({ ...base, type: 'history.list', limit: 51 }).success,
+    false,
+  );
+  assert.equal(RequestSchema.safeParse({ ...base, type: 'history.list' }).success, false);
+  for (const request of [
+    { ...base, type: 'history.get', scanId: 'scan-1' },
+    { ...base, type: 'history.delete', scanId: 'scan-1' },
+    { ...base, type: 'history.clear' },
+    { ...base, type: 'history.resetAll' },
+    { ...base, type: 'settings.get' },
+    { ...base, type: 'settings.update', patch: { historyEnabled: true } },
+    { ...base, type: 'settings.update', patch: { retentionDays: 7, maxScans: 10 } },
+  ]) {
+    assert.equal(RequestSchema.safeParse(request).success, true);
+  }
+  // Patches cannot rewrite the schema version or smuggle unknown fields.
+  assert.equal(
+    RequestSchema.safeParse({ ...base, type: 'settings.update', patch: { schemaVersion: 2 } })
+      .success,
+    false,
+  );
+  assert.equal(
+    RequestSchema.safeParse({ ...base, type: 'settings.update', patch: { historyEnabled: 'yes' } })
+      .success,
+    false,
+  );
+});
+
+test('history result states validate and cross-check archived scan IDs', () => {
+  const ok = { protocolVersion: PROTOCOL_VERSION, requestId: 'req-1', ok: true as const };
+  assert.equal(
+    ResponseSchema.safeParse({ ...ok, result: { state: 'history', reports: [] } }).success,
+    true,
+  );
+  assert.equal(
+    ResponseSchema.safeParse({
+      ...ok,
+      result: { state: 'cleared', scope: 'all' },
+    }).success,
+    true,
+  );
+  assert.equal(
+    ResponseSchema.safeParse({ ...ok, result: { state: 'cleared', scope: 'session' } }).success,
+    false,
+  );
+  const archivedReport = { ...report, snapshot: { ...report.snapshot, scanId: 'scan-archived-1' } };
+  assert.equal(
+    ResponseSchema.safeParse({
+      ...ok,
+      result: { state: 'archived', scanId: 'scan-archived-1', report: archivedReport },
+    }).success,
+    true,
+  );
+  assert.equal(
+    ResponseSchema.safeParse({
+      ...ok,
+      result: { state: 'archived', scanId: 'scan-other', report: archivedReport },
+    }).success,
+    false,
+  );
+});
+
+test('detection explanations validate as an additive optional field', () => {
+  const explanation = {
+    families: [
+      {
+        family: 'assets',
+        weight: 35,
+        ruleId: 'rule-a',
+        conditionId: 'cond-a',
+        strength: 'specific',
+      },
+    ],
+    caps: ['SINGLE_SPECIFIC_FAMILY_CAP_84'],
+  };
+  assert.equal(DetectionSchema.safeParse({ ...report.detections[0]!, explanation }).success, true);
+  // Old reports without the field remain valid (additive optional).
+  assert.equal(DetectionSchema.safeParse(report.detections[0]!).success, true);
+  for (const broken of [
+    {
+      ...report.detections[0]!,
+      explanation: {
+        families: [
+          { family: 'network', weight: 5, ruleId: 'r', conditionId: 'c', strength: 'weak' },
+        ],
+        caps: [],
+      },
+    },
+    {
+      ...report.detections[0]!,
+      explanation: {
+        families: [
+          { family: 'assets', weight: 90, ruleId: 'r', conditionId: 'c', strength: 'weak' },
+        ],
+        caps: [],
+      },
+    },
+    { ...report.detections[0]!, explanation: { families: [], caps: ['WIDGET_CAP_10'] } },
+    {
+      ...report.detections[0]!,
+      explanation: {
+        families: [
+          { family: 'assets', weight: 5, ruleId: 'r', conditionId: 'c', strength: 'weak' },
+        ],
+        caps: [],
+        extra: 1,
+      },
+    },
+  ]) {
+    assert.equal(
+      DetectionSchema.safeParse(broken).success,
+      false,
+      JSON.stringify(broken).slice(0, 120),
+    );
+  }
+});
+
+test('customRule RPC variants validate strictly', () => {
+  const base = { protocolVersion: PROTOCOL_VERSION, requestId: 'req-rules-1' };
+  for (const request of [
+    { ...base, type: 'customRule.preview', envelopeText: '{"schemaVersion":1,"rules":[]}' },
+    { ...base, type: 'customRule.import', envelopeText: '{"schemaVersion":1,"rules":[]}' },
+    { ...base, type: 'customRule.list' },
+    { ...base, type: 'customRule.setEnabled', ruleId: 'custom-rule-a', enabled: true },
+    {
+      ...base,
+      type: 'customRule.save',
+      ruleId: 'custom-rule-a',
+      ruleText: '{"id":"custom-rule-a"}',
+    },
+    { ...base, type: 'customRule.delete', ruleId: 'custom-rule-a' },
+    { ...base, type: 'customRule.export', ruleIds: ['custom-rule-a'] },
+  ]) {
+    assert.equal(
+      RequestSchema.safeParse(request).success,
+      true,
+      JSON.stringify(request).slice(0, 80),
+    );
+  }
+  for (const broken of [
+    { ...base, type: 'customRule.preview' },
+    { ...base, type: 'customRule.preview', envelopeText: '' },
+    { ...base, type: 'customRule.setEnabled', ruleId: 'x' },
+    { ...base, type: 'customRule.save', ruleId: 'x', ruleText: '' },
+    { ...base, type: 'customRule.export', ruleIds: [] },
+  ]) {
+    assert.equal(RequestSchema.safeParse(broken).success, false);
+  }
 });

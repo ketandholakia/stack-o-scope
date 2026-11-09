@@ -346,7 +346,7 @@ test('real Chromium collector worlds and browser-backed scan lifecycle', async (
     };
 
     const successPlatform = makePlatform();
-    successPlatform.platform.detect = (collection) =>
+    successPlatform.platform.detect = async (collection) =>
       detectionEngine.detect(collection.snapshot, productionRuleRegistry.rules, {
         detectedAt: collection.snapshot.capturedAt,
         catalogVersion: productionRuleRegistry.catalogVersion,

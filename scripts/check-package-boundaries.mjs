@@ -13,7 +13,7 @@ const allowedDependencies = new Map([
   ['@stack-o-scope/shared', new Set(['zod'])],
   ['@stack-o-scope/detection-engine', new Set(['@stack-o-scope/shared'])],
   ['@stack-o-scope/detection-rules', new Set(['@stack-o-scope/shared'])],
-  ['@stack-o-scope/storage', new Set(['@stack-o-scope/shared'])],
+  ['@stack-o-scope/storage', new Set(['@stack-o-scope/shared', 'dexie'])],
 ]);
 
 function collectTypeScriptFiles(directory) {

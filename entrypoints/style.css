@@ -409,3 +409,198 @@ footer {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Panel view switch (Scan | History) */
+.view-toggle {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px 0;
+}
+.view-toggle button.active {
+  border-color: var(--teal);
+  color: var(--teal);
+  font-weight: 600;
+}
+
+/* History view */
+.history,
+.history-detail {
+  padding: 8px 16px 16px;
+  display: grid;
+  gap: 12px;
+}
+.history h2,
+.history-detail h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.history-settings {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.history-settings summary {
+  cursor: pointer;
+  color: var(--subtle);
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.setting-row input[type='number'] {
+  width: 5.5em;
+}
+.history-list {
+  display: grid;
+  gap: 12px;
+}
+.history-group {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: grid;
+  gap: 6px;
+}
+.history-group h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.history-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.history-open {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  justify-items: start;
+  background: var(--surface);
+}
+.history-row > button:last-child {
+  flex: none;
+}
+button.danger {
+  border-color: var(--amber);
+  color: var(--amber);
+  font-weight: 600;
+}
+.history-actions {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.history-detail > button {
+  justify-self: start;
+}
+
+/* Report export controls */
+.export-controls {
+  padding: 0 16px;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.export-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.export-status {
+  color: var(--subtle);
+}
+
+/* Custom-rules view */
+.rules {
+  padding: 8px 16px 16px;
+  display: grid;
+  gap: 12px;
+}
+.rules h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.rules-import {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.rules-import summary {
+  cursor: pointer;
+  color: var(--subtle);
+}
+.rules-import textarea,
+.rules-editor textarea {
+  width: 100%;
+  font-family: monospace;
+  font-size: 0.85rem;
+  margin-top: 8px;
+}
+.rules-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.rules-preview ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.rules-list {
+  display: grid;
+  gap: 12px;
+}
+.rules-row {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: grid;
+  gap: 6px;
+}
+.rules-meta {
+  display: grid;
+  gap: 2px;
+}
+.rules-editor {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+/* Comparison view */
+.compare {
+  padding: 8px 16px 16px;
+  display: grid;
+  gap: 12px;
+}
+.compare h2,
+.compare h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.compare-selects {
+  display: grid;
+  gap: 8px;
+}
+.compare-selects label {
+  display: grid;
+  gap: 4px;
+}
+.compare-coverage {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.compare-section {
+  display: grid;
+  gap: 6px;
+}
+.compare-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}

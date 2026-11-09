@@ -1,6 +1,11 @@
 import React from 'react';
 import { PROTOCOL_VERSION, ResponseSchema } from '@stack-o-scope/shared';
 import type { Response, ScanReport, ScanErrorCode } from '@stack-o-scope/shared';
+import { HistoryView } from './history-ui.js';
+import { RulesView } from './rules-ui.js';
+import { CompareView } from './compare-ui.js';
+import { downloadReport } from '../export/download.js';
+import type { ExportFormat } from '../export/exporters.js';
 
 export type ScanResult = Extract<Response, { ok: true }>['result'];
 
@@ -108,6 +113,68 @@ const sourceNames: Record<string, string> = {
   css: 'CSS',
 };
 
+const familyNames: Record<string, string> = {
+  assets: 'Assets',
+  markup: 'Markup',
+  meta: 'Metadata',
+  'js-global': 'JS globals',
+  'cookie-name': 'Cookies',
+  header: 'Headers',
+};
+
+const diagnosticExplanations: Record<string, string> = {
+  SOURCE_FAILED: 'A collection source failed, so its signals were unavailable.',
+  SOURCE_TRUNCATED: 'A collection source hit its size or time budget and stopped early.',
+  VERSION_CONFLICT: 'Matching evidence reports disagreeing versions; none was established.',
+  TECHNOLOGY_CONFLICT:
+    'Signals match conflicting technologies; neither is presented as established.',
+  INSUFFICIENT_EVIDENCE:
+    'Some matched signals stayed too weak to report; they remain diagnostic only.',
+  EXCLUSION_UNAVAILABLE:
+    'An exclusion condition could not be evaluated because its source was unavailable.',
+};
+
+const EXPORT_FORMAT_LABELS: ReadonlyArray<readonly [ExportFormat, string]> = [
+  ['json', 'Export JSON'],
+  ['csv', 'Export CSV'],
+  ['markdown', 'Export Markdown'],
+];
+
+function ExportControls({ report }: { report: ScanReport }) {
+  const [status, setStatus] = React.useState('');
+  const download = (format: ExportFormat) => {
+    try {
+      const { fileName, byteLength } = downloadReport(report, format);
+      setStatus(`Downloaded ${fileName} · ${byteLength} bytes`);
+    } catch (reason) {
+      setStatus(
+        reason instanceof Error
+          ? `Export failed: ${reason.message}`
+          : 'Export failed for an unknown reason.',
+      );
+    }
+  };
+  return (
+    <section className="export-controls" aria-label="Export this report">
+      <p className="micro">
+        Exports this scan's sanitized report only — matched evidence, never raw page data.
+      </p>
+      <div className="export-buttons">
+        {EXPORT_FORMAT_LABELS.map(([format, label]) => (
+          <button key={format} type="button" onClick={() => download(format)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {status && (
+        <p className="export-status" role="status">
+          {status}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function Report({ report }: { report: ScanReport }) {
   const [query, setQuery] = React.useState('');
   const [category, setCategory] = React.useState('all');
@@ -142,6 +209,7 @@ export function Report({ report }: { report: ScanReport }) {
         Limited catalog coverage · 50 technologies is a release target, not current coverage.
         Unrecognized technologies may be present; no findings does not mean no technology.
       </p>
+      <ExportControls report={report} />
       {report.status === 'partial' && (
         <p className="notice">
           Partial collection: some sources failed or were truncated. Findings reflect only available
@@ -161,9 +229,7 @@ export function Report({ report }: { report: ScanReport }) {
       {report.diagnostics.length > 0 && (
         <section className="diagnostics">
           <h2>Diagnostics</h2>
-          <p>
-            {report.diagnostics.map((item) => item.replaceAll('_', ' ').toLowerCase()).join(' · ')}
-          </p>
+          <p>{report.diagnostics.map((item) => diagnosticExplanations[item] ?? item).join(' ')}</p>
         </section>
       )}
       {report.technologyConflicts?.map((conflict, index) => (
@@ -240,6 +306,17 @@ export function Report({ report }: { report: ScanReport }) {
                       {finding.confidenceLevel} confidence · {finding.confidence}/100
                     </span>
                   </div>
+                  {finding.explanation && finding.explanation.families.length > 0 && (
+                    <p className="micro">
+                      Signal families:{' '}
+                      {finding.explanation.families
+                        .map(
+                          (entry) =>
+                            `${familyNames[entry.family] ?? entry.family} ${entry.weight} (${entry.strength})`,
+                        )
+                        .join(' · ')}
+                    </p>
+                  )}
                   {conflict && (
                     <p className="notice">
                       Version conflict:{' '}
@@ -273,6 +350,18 @@ export function Report({ report }: { report: ScanReport }) {
                         )
                         .join(' · ')}
                     </p>
+                    {finding.explanation?.caps.includes('SINGLE_SPECIFIC_FAMILY_CAP_84') && (
+                      <p className="micro">
+                        Capped at 84 — the matched signals come from a single evidence family, so
+                        one strong signal cannot produce high confidence.
+                      </p>
+                    )}
+                    {finding.explanation?.caps.includes('CONFLICT_CAP_59') && (
+                      <p className="micro">
+                        Capped at 59 — a technology conflict; these signals cannot establish which
+                        technology applies.
+                      </p>
+                    )}
                   </details>
                 </article>
               );
@@ -291,6 +380,11 @@ export function ScanView({ mode }: { mode: 'popup' | 'panel' }) {
   const [error, setError] = React.useState('');
   const [panelError, setPanelError] = React.useState('');
   const [busy, setBusy] = React.useState(false);
+  // The side panel hosts the read-only history and rule-management views; the popup stays
+  // scan-focused.
+  const [panelView, setPanelView] = React.useState<'scan' | 'history' | 'rules' | 'compare'>(
+    'scan',
+  );
   const pendingScan = React.useRef<string | null>(null);
   const requestGeneration = React.useRef(0);
   const inFlight = React.useRef<number | null>(null);
@@ -418,119 +512,165 @@ export function ScanView({ mode }: { mode: 'popup' | 'panel' }) {
               : (result?.state.toUpperCase() ?? (error ? 'UNAVAILABLE' : 'CHECKING'))}
         </span>
       </header>
-      <div className="toolbar">
-        <label className="theme-label">
-          Appearance{' '}
-          <select
-            value={theme}
-            onChange={(event) => setTheme(event.target.value as 'system' | 'light' | 'dark')}
-          >
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
-      </div>
-      {mode === 'popup' ? (
-        <div className="actions">
+      {mode === 'panel' && (
+        <nav className="view-toggle" aria-label="Panel views">
           <button
-            className="primary"
             type="button"
-            onClick={() => void start()}
-            disabled={busy || tabId === undefined}
+            className={panelView === 'scan' ? 'active' : undefined}
+            aria-current={panelView === 'scan' ? 'page' : undefined}
+            onClick={() => setPanelView('scan')}
           >
-            {busy ? 'Starting scan…' : 'Scan this tab'}
+            Scan
           </button>
-          <button type="button" onClick={openPanel}>
-            Open side panel
+          <button
+            type="button"
+            className={panelView === 'history' ? 'active' : undefined}
+            aria-current={panelView === 'history' ? 'page' : undefined}
+            onClick={() => setPanelView('history')}
+          >
+            History
           </button>
-        </div>
+          <button
+            type="button"
+            className={panelView === 'rules' ? 'active' : undefined}
+            aria-current={panelView === 'rules' ? 'page' : undefined}
+            onClick={() => setPanelView('rules')}
+          >
+            Rules
+          </button>
+          <button
+            type="button"
+            className={panelView === 'compare' ? 'active' : undefined}
+            aria-current={panelView === 'compare' ? 'page' : undefined}
+            onClick={() => setPanelView('compare')}
+          >
+            Compare
+          </button>
+        </nav>
+      )}
+      {mode === 'panel' && panelView === 'history' ? (
+        <HistoryView />
+      ) : mode === 'panel' && panelView === 'rules' ? (
+        <RulesView />
+      ) : mode === 'panel' && panelView === 'compare' ? (
+        <CompareView />
       ) : (
-        <p className="panel-hint">
-          Read-only view. To scan a page, invoke the extension on that page and select “Scan this
-          tab” in the popup.
-        </p>
-      )}
-      {panelError && (
-        <p role="alert" className="notice">
-          {panelError}
-        </p>
-      )}
-      <p className="sr-only" role="status" aria-live="polite">
-        {error
-          ? 'Scan status unavailable.'
-          : result?.state === 'completed'
-            ? `${result.report.status === 'partial' ? 'Partial' : 'Complete'} report: ${result.report.detections.length} recognized results.`
-            : result?.state === 'collected'
-              ? 'Evidence collected; no detection report.'
-              : result
-                ? `Scan ${result.state}.`
-                : 'Checking active tab.'}
-      </p>
-      {error && (
-        <p role="alert" className="notice">
-          {error}
-        </p>
-      )}
-      <div className="state-area">
-        {error ? null : !result ? (
-          <p className="empty-note">Checking the active tab for a scan…</p>
-        ) : result.state === 'completed' ? (
-          <>
-            {'storageWarning' in result && result.storageWarning === true && (
-              <p className="notice">
-                Session storage unavailable; this report may not survive a worker restart.
-              </p>
-            )}
-            <Report key={result.scanId} report={result.report} />
-          </>
-        ) : (
-          <section className="state-card">
-            <span className="micro">
-              {result.state.toUpperCase()}
-              {'scanId' in result ? ` / RUN ${shortId(result.scanId)}` : ''}
-            </span>
-            <h2>
-              {result.state === 'empty'
-                ? 'No scan for this tab'
-                : result.state === 'collected'
-                  ? 'Evidence collected, not findings'
-                  : result.state === 'superseded'
-                    ? 'Scan replaced'
-                    : result.state === 'interrupted'
-                      ? 'Scan interrupted'
-                      : result.state === 'failed'
-                        ? 'Scan failed'
-                        : 'Scan in progress'}
-            </h2>
-            <p>
-              {result.state === 'empty'
-                ? 'No report is available for this tab. This does not imply that the page uses no technology.'
-                : result.state === 'collected'
-                  ? `${result.collection.snapshot.features.length} recognized features collected. Detection matching has not produced a report; these are not findings.`
-                  : result.state === 'failed' || result.state === 'interrupted'
-                    ? failures[result.code]
-                    : result.state === 'superseded'
-                      ? 'A newer scan replaced this one. Check the current tab for its latest status.'
-                      : 'Collecting and matching observable signals. This may take a moment.'}
+        <>
+          <div className="toolbar">
+            <label className="theme-label">
+              Appearance{' '}
+              <select
+                value={theme}
+                onChange={(event) => setTheme(event.target.value as 'system' | 'light' | 'dark')}
+              >
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+          </div>
+          {mode === 'popup' ? (
+            <div className="actions">
+              <button
+                className="primary"
+                type="button"
+                onClick={() => void start()}
+                disabled={busy || tabId === undefined}
+              >
+                {busy ? 'Starting scan…' : 'Scan this tab'}
+              </button>
+              <button type="button" onClick={openPanel}>
+                Open side panel
+              </button>
+            </div>
+          ) : (
+            <p className="panel-hint">
+              Read-only view. To scan a page, invoke the extension on that page and select “Scan
+              this tab” in the popup.
             </p>
-            {snapshot && (
-              <p className="muted">
-                {hostname(snapshot.origin)} · {time(snapshot.capturedAt)}
-              </p>
+          )}
+          {panelError && (
+            <p role="alert" className="notice">
+              {panelError}
+            </p>
+          )}
+          <p className="sr-only" role="status" aria-live="polite">
+            {error
+              ? 'Scan status unavailable.'
+              : result?.state === 'completed'
+                ? `${result.report.status === 'partial' ? 'Partial' : 'Complete'} report: ${result.report.detections.length} recognized results.`
+                : result?.state === 'collected'
+                  ? 'Evidence collected; no detection report.'
+                  : result
+                    ? `Scan ${result.state}.`
+                    : 'Checking active tab.'}
+          </p>
+          {error && (
+            <p role="alert" className="notice">
+              {error}
+            </p>
+          )}
+          <div className="state-area">
+            {error ? null : !result ? (
+              <p className="empty-note">Checking the active tab for a scan…</p>
+            ) : result.state === 'completed' ? (
+              <>
+                {'storageWarning' in result && result.storageWarning === true && (
+                  <p className="notice">
+                    Session storage unavailable; this report may not survive a worker restart.
+                  </p>
+                )}
+                <Report key={result.scanId} report={result.report} />
+              </>
+            ) : (
+              <section className="state-card">
+                <span className="micro">
+                  {result.state.toUpperCase()}
+                  {'scanId' in result ? ` / RUN ${shortId(result.scanId)}` : ''}
+                </span>
+                <h2>
+                  {result.state === 'empty'
+                    ? 'No scan for this tab'
+                    : result.state === 'collected'
+                      ? 'Evidence collected, not findings'
+                      : result.state === 'superseded'
+                        ? 'Scan replaced'
+                        : result.state === 'interrupted'
+                          ? 'Scan interrupted'
+                          : result.state === 'failed'
+                            ? 'Scan failed'
+                            : 'Scan in progress'}
+                </h2>
+                <p>
+                  {result.state === 'empty'
+                    ? 'No report is available for this tab. This does not imply that the page uses no technology.'
+                    : result.state === 'collected'
+                      ? `${result.collection.snapshot.features.length} recognized features collected. Detection matching has not produced a report; these are not findings.`
+                      : result.state === 'failed' || result.state === 'interrupted'
+                        ? failures[result.code]
+                        : result.state === 'superseded'
+                          ? 'A newer scan replaced this one. Check the current tab for its latest status.'
+                          : 'Collecting and matching observable signals. This may take a moment.'}
+                </p>
+                {snapshot && (
+                  <p className="muted">
+                    {hostname(snapshot.origin)} · {time(snapshot.capturedAt)}
+                  </p>
+                )}
+                {result.state === 'collected' && result.storageWarning && (
+                  <p className="notice">
+                    Session storage unavailable; evidence may not survive a worker restart.
+                  </p>
+                )}
+              </section>
             )}
-            {result.state === 'collected' && result.storageWarning && (
-              <p className="notice">
-                Session storage unavailable; evidence may not survive a worker restart.
-              </p>
-            )}
-          </section>
-        )}
-      </div>
-      <footer>
-        Observations are limited to supported, safely collected signals. HTTP headers are
-        unavailable.
-      </footer>
+          </div>
+          <footer>
+            Observations are limited to supported, safely collected signals. HTTP headers are
+            unavailable.
+          </footer>
+        </>
+      )}
     </main>
   );
 }

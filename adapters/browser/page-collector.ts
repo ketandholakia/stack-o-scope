@@ -164,10 +164,14 @@ function assetToken(
 
 function recognizedCookie(name: string): string | undefined {
   const lower = name.toLowerCase();
+  // wordpress_logged_in_* is HttpOnly, so it never appears in document.cookie; this match
+  // is best-effort for non-HttpOnly mirrors and no rule may treat its absence as evidence.
   if (lower.startsWith('wordpress_logged_in_')) return 'wordpress-auth-cookie';
   if (lower.startsWith('wp-settings-')) return 'wordpress-settings-cookie';
   if (lower === 'wordpress_test_cookie') return 'wordpress-test-cookie';
-  if (/^sess[a-f0-9]{8,}$/i.test(name)) return 'drupal-session-cookie';
+  // Drupal session cookies are "sess" plus exactly 32 hex characters (optionally with a
+  // leading "s"); a fixed-length match avoids false positives on arbitrary short sess* names.
+  if (/^s?sess[a-f0-9]{32}$/i.test(name)) return 'drupal-session-cookie';
   return undefined;
 }
 

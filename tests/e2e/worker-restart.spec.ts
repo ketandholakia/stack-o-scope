@@ -109,14 +109,19 @@ test('actual production MV3 worker restart recovers a genuinely queued scan', as
     expect(queued.jobs[0].state).toBe('queued');
     const scanId = queued.jobs[0].scanId;
     await pageCdp.send('ServiceWorker.stopWorker', { versionId: before.versionId });
-    await expect.poll(() => versions.get(before.versionId)?.runningStatus).toBe('stopped');
+    // CDP worker-stop transitions can lag under parallel browser load; poll generously.
+    await expect
+      .poll(() => versions.get(before.versionId)?.runningStatus, { timeout: 15_000 })
+      .toBe('stopped');
     await browserCdp
       .send('Target.detachFromTarget', { sessionId: socket.sessionId })
       .catch(() => undefined);
     await pageCdp.send('ServiceWorker.startWorker', {
       scopeURL: `chrome-extension://${extensionId}/`,
     });
-    await expect.poll(() => versions.get(before.versionId)?.runningStatus).toBe('running');
+    await expect
+      .poll(() => versions.get(before.versionId)?.runningStatus, { timeout: 15_000 })
+      .toBe('running');
     socket = await browserCdp.send('Target.attachToTarget', {
       targetId: versions.get(before.versionId)!.targetId!,
       flatten: false,

@@ -5,34 +5,30 @@ import {
   RuleRegistrySchema,
   ScanReportSchema,
   SCORING_VERSION,
+  SOURCE_FAMILIES,
+  ScoringFamilySchema,
   type Detection,
   type DetectionContext,
   type DetectionEngine,
+  type DetectionExplanation,
   type DetectionRule,
   type EvidenceFeature,
   type EvidenceSnapshot,
   type ScanReport,
+  type ScoringCap,
+  type ScoringFamily,
 } from '@stack-o-scope/shared';
 
 type PositiveCondition = DetectionRule['conditions'][number];
 type Predicate = DetectionRule['exclude'][number] | PositiveCondition;
-type Family = 'assets' | 'markup' | 'meta' | 'js-global' | 'cookie-name' | 'header';
+type Family = ScoringFamily;
 type Diagnostic = ScanReport['diagnostics'][number];
 
-const familyBySource: Readonly<Record<EvidenceFeature['source'], Family>> = {
-  'script-url': 'assets',
-  'resource-url': 'assets',
-  dom: 'markup',
-  css: 'markup',
-  'html-marker': 'markup',
-  meta: 'meta',
-  'js-global': 'js-global',
-  'cookie-name': 'cookie-name',
-  header: 'header',
-};
+/** Fixed family display/serialization order; keeps explanation output deterministic. */
+const FAMILY_ORDER: readonly Family[] = ScoringFamilySchema.options;
 
 export function correlationFamily(source: EvidenceFeature['source']): Family {
-  return familyBySource[source];
+  return SOURCE_FAMILIES[source];
 }
 
 function canonicalSignal(feature: EvidenceFeature): string {
@@ -176,6 +172,11 @@ interface TechnologyAccumulator {
   readonly rules: Map<string, DetectionRule>;
   readonly evidence: Map<string, EvidenceFeature>;
   readonly weights: Map<Family, number>;
+  /** The rule/condition that produced each family maximum, for score explanations. */
+  readonly familyWinners: Map<
+    Family,
+    { ruleId: string; conditionId: string; weight: number; strength: 'weak' | 'specific' }
+  >;
   readonly specificFamilies: Set<Family>;
   readonly conflictTargets: Set<string>;
 }
@@ -186,10 +187,15 @@ function addRuleMatch(accumulator: TechnologyAccumulator, match: RuleMatch): voi
 
   for (const condition of match.matchedConditions) {
     const family = correlationFamily(condition.source);
-    accumulator.weights.set(
-      family,
-      Math.max(accumulator.weights.get(family) ?? 0, condition.weight),
-    );
+    if (condition.weight > (accumulator.weights.get(family) ?? 0)) {
+      accumulator.weights.set(family, condition.weight);
+      accumulator.familyWinners.set(family, {
+        ruleId: match.rule.id,
+        conditionId: condition.id,
+        weight: condition.weight,
+        strength: condition.strength,
+      });
+    }
     if (condition.strength === 'specific') accumulator.specificFamilies.add(family);
   }
   for (const target of match.rule.conflictsWith) accumulator.conflictTargets.add(target);
@@ -255,9 +261,34 @@ function makeEmptyAccumulator(technology: DetectionRule['technology']): Technolo
     rules: new Map(),
     evidence: new Map(),
     weights: new Map(),
+    familyWinners: new Map(),
     specificFamilies: new Set(),
     conflictTargets: new Set(),
   };
+}
+
+/** Family maxima in fixed enum order; describes an unchanged score deterministically. */
+function buildExplanation(
+  accumulator: TechnologyAccumulator,
+  isConflicted: boolean,
+): DetectionExplanation {
+  const families = FAMILY_ORDER.flatMap((family) => {
+    const winner = accumulator.familyWinners.get(family);
+    if (!winner) return [];
+    return [
+      {
+        family,
+        weight: winner.weight,
+        ruleId: winner.ruleId,
+        conditionId: winner.conditionId,
+        strength: winner.strength,
+      },
+    ];
+  });
+  const caps: ScoringCap[] = [];
+  if (accumulator.specificFamilies.size === 1) caps.push('SINGLE_SPECIFIC_FAMILY_CAP_84');
+  if (isConflicted) caps.push('CONFLICT_CAP_59');
+  return { families, caps };
 }
 
 function detect(
@@ -346,6 +377,7 @@ function detect(
       ruleIds: rules.map((rule) => rule.id),
       evidenceIds: evidence.map((feature) => feature.id),
       ...(version.value ? { version: version.value } : {}),
+      explanation: buildExplanation(accumulator, isConflicted),
     });
   }
 

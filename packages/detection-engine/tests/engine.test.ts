@@ -448,3 +448,132 @@ describe('pure detection engine', () => {
     ).toThrow('Invalid evidence snapshot');
   });
 });
+
+describe('detection explanations', () => {
+  test('attributes each family maximum to its winning rule and condition', () => {
+    const report = run(
+      [
+        rule('umami-script', 'umami', [
+          condition('umami-asset', 'script-url', 'asset', 'equals', 'umami', 'specific', 30),
+        ]),
+        rule('umami-global', 'umami', [
+          condition(
+            'umami-desc',
+            'js-global',
+            'descriptor',
+            'equals',
+            'umami-global',
+            'specific',
+            35,
+          ),
+        ]),
+      ],
+      [
+        feature('script-one', 'script-url', 'asset', 'umami'),
+        feature('global-one', 'js-global', 'descriptor', 'umami-global'),
+      ],
+    );
+    expect(report.detections[0]?.explanation).toEqual({
+      families: [
+        {
+          family: 'assets',
+          weight: 30,
+          ruleId: 'umami-script',
+          conditionId: 'umami-asset',
+          strength: 'specific',
+        },
+        {
+          family: 'js-global',
+          weight: 35,
+          ruleId: 'umami-global',
+          conditionId: 'umami-desc',
+          strength: 'specific',
+        },
+      ],
+      caps: [],
+    });
+  });
+
+  test('records the family maximum, never a sum, with the winning condition', () => {
+    const report = run(
+      [
+        rule('woo-script', 'woo', [
+          condition('woo-js', 'script-url', 'asset', 'equals', 'woo', 'specific', 35),
+          condition('woo-css', 'resource-url', 'asset', 'equals', 'woo', 'specific', 20),
+        ]),
+      ],
+      [
+        feature('script-one', 'script-url', 'asset', 'woo'),
+        feature('resource-one', 'resource-url', 'asset', 'woo'),
+      ],
+    );
+    expect(report.detections[0]?.confidence).toBe(35);
+    expect(report.detections[0]?.explanation?.families).toEqual([
+      {
+        family: 'assets',
+        weight: 35,
+        ruleId: 'woo-script',
+        conditionId: 'woo-js',
+        strength: 'specific',
+      },
+    ]);
+  });
+
+  test('flags the single-specific-family cap on one-family findings', () => {
+    const report = run(
+      [
+        rule('meta-rule', 'cms', [
+          condition('gen', 'meta', 'generator', 'equals', 'cms', 'specific', 60),
+        ]),
+      ],
+      [feature('gen-one', 'meta', 'generator', 'cms')],
+    );
+    expect(report.detections[0]?.confidence).toBe(60);
+    expect(report.detections[0]?.explanation?.caps).toEqual(['SINGLE_SPECIFIC_FAMILY_CAP_84']);
+  });
+
+  test('flags both caps in fixed order on a conflicted single-family finding', () => {
+    const left = rule('left-tech', 'left', [
+      condition('left-cond', 'meta', 'generator', 'equals', 'stack', 'specific', 60),
+    ]);
+    const right = rule('right-tech', 'right', [
+      condition('right-cond', 'meta', 'generator', 'equals', 'stack', 'specific', 60),
+      {
+        id: 'conflict',
+        source: 'dom',
+        key: 'marker',
+        operator: 'equals',
+        value: 'left-root',
+        caseSensitive: false,
+        strength: 'specific',
+        weight: 50,
+      },
+    ]);
+    const report = run(
+      [left, { ...right, conflictsWith: ['left'] }],
+      [
+        feature('gen-one', 'meta', 'generator', 'stack'),
+        feature('root-one', 'dom', 'marker', 'left-root'),
+      ],
+    );
+    const conflicted = report.detections.find((detection) => detection.status === 'conflicted');
+    expect(conflicted?.confidence).toBe(59);
+    expect(conflicted?.explanation?.caps).toEqual([
+      'SINGLE_SPECIFIC_FAMILY_CAP_84',
+      'CONFLICT_CAP_59',
+    ]);
+  });
+
+  test('omits explanations for insufficient scores that stay diagnostic-only', () => {
+    const report = run(
+      [
+        rule('weak-rule', 'weakly', [
+          condition('weak-cond', 'meta', 'generator', 'equals', 'weakly', 'weak', 15),
+        ]),
+      ],
+      [feature('gen-one', 'meta', 'generator', 'weakly')],
+    );
+    expect(report.detections).toHaveLength(0);
+    expect(report.diagnostics).toContain('INSUFFICIENT_EVIDENCE');
+  });
+});

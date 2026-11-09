@@ -97,6 +97,8 @@ function addFeatureKeyIssue(source: string, key: string, ctx: z.RefinementCtx) {
     ctx.addIssue({ code: 'custom', path: ['key'], message: 'Unsupported key for feature source' });
   }
 }
+/** Authoritative evidence-source list; derive source counts from this, never hardcode them. */
+export const EVIDENCE_SOURCES = SourceSchema.options;
 export const SourceStatusSchema = z.enum(['available', 'unavailable', 'truncated', 'failed']);
 export const SourcesSchema = z.strictObject({
   dom: SourceStatusSchema,
@@ -321,6 +323,51 @@ function validateRuleCollection(
 }
 
 const ConfidenceLevel = z.enum(['low', 'medium', 'high']);
+/** Correlation families per docs/DETECTION_RULES.md scoring contract. */
+export const ScoringFamilySchema = z.enum([
+  'assets',
+  'markup',
+  'meta',
+  'js-global',
+  'cookie-name',
+  'header',
+]);
+export const SOURCE_FAMILIES: Readonly<Record<EvidenceSource, ScoringFamily>> = Object.freeze({
+  'script-url': 'assets',
+  'resource-url': 'assets',
+  dom: 'markup',
+  css: 'markup',
+  'html-marker': 'markup',
+  meta: 'meta',
+  'js-global': 'js-global',
+  'cookie-name': 'cookie-name',
+  header: 'header',
+});
+/** Confidence-cap reasons; values mirror the three numeric caps in the scoring contract. */
+export const ScoringCapSchema = z.enum([
+  'NO_SPECIFIC_SIGNAL_CAP_29',
+  'SINGLE_SPECIFIC_FAMILY_CAP_84',
+  'CONFLICT_CAP_59',
+]);
+/**
+ * Descriptive breakdown of an unchanged score: which correlation family contributed which
+ * maximum (with its winning rule/condition), and which caps applied. Optional so stored
+ * reports from earlier revisions remain valid; the engine emits it deterministically.
+ */
+export const DetectionExplanationSchema = z.strictObject({
+  families: z
+    .array(
+      z.strictObject({
+        family: ScoringFamilySchema,
+        weight: z.number().int().min(1).max(75),
+        ruleId: Id,
+        conditionId: Id,
+        strength: z.enum(['weak', 'specific']),
+      }),
+    )
+    .max(6),
+  caps: z.array(ScoringCapSchema).max(3),
+});
 export const DetectionSchema = z
   .strictObject({
     technology: TechnologySchema,
@@ -331,6 +378,7 @@ export const DetectionSchema = z
     ruleIds: RuleIds,
     evidenceIds: EvidenceIds,
     version: z.strictObject({ value: Version, evidenceIds: EvidenceIds }).optional(),
+    explanation: DetectionExplanationSchema.optional(),
   })
   .superRefine((finding, ctx) => {
     const expected =
@@ -485,11 +533,72 @@ export const ScanReportSchema = z
     }
   });
 
+export const SettingsSchema = z.strictObject({
+  schemaVersion: z.literal(CONTRACT_SCHEMA_VERSION),
+  theme: z.enum(['system', 'light', 'dark']),
+  historyEnabled: z.boolean(),
+  retentionDays: z.number().int().min(1).max(365),
+  maxScans: z.number().int().min(1).max(500),
+});
+/** History defaults off; retention bounds match SettingsSchema (30 days / 500 scans). */
+export const DEFAULT_SETTINGS: Settings = Object.freeze({
+  schemaVersion: CONTRACT_SCHEMA_VERSION,
+  theme: 'system',
+  historyEnabled: false,
+  retentionDays: 30,
+  maxScans: 500,
+});
+export const MAX_HISTORY_LIST = 50;
+// Custom-rule import bounds (docs/DETECTION_RULES.md "Import controls").
+export const MAX_IMPORT_BYTES = 256 * 1024;
+export const MAX_RULE_BYTES = 8 * 1024;
+export const MAX_IMPORT_JSON_DEPTH = 32;
+
 const RequestBase = z.strictObject({ protocolVersion: z.literal(PROTOCOL_VERSION), requestId: Id });
+export const SettingsPatchSchema = SettingsSchema.omit({ schemaVersion: true }).partial();
+export type SettingsPatch = z.infer<typeof SettingsPatchSchema>;
 export const RequestSchema = z.discriminatedUnion('type', [
   RequestBase.extend({ type: z.literal('scan.start') }),
   RequestBase.extend({ type: z.literal('scan.get'), scanId: Id }),
   RequestBase.extend({ type: z.literal('report.latest'), tabId: z.number().int().min(0) }),
+  RequestBase.extend({
+    type: z.literal('history.list'),
+    hostname: z.string().max(255).optional(),
+    technologyId: Id.optional(),
+    limit: z.number().int().min(1).max(MAX_HISTORY_LIST),
+  }),
+  RequestBase.extend({ type: z.literal('history.get'), scanId: Id }),
+  RequestBase.extend({ type: z.literal('history.delete'), scanId: Id }),
+  RequestBase.extend({ type: z.literal('history.clear') }),
+  RequestBase.extend({ type: z.literal('history.resetAll') }),
+  RequestBase.extend({ type: z.literal('settings.get') }),
+  RequestBase.extend({ type: z.literal('settings.update'), patch: SettingsPatchSchema }),
+  // Custom-rule lifecycle (F09). Envelope/rule text bounds mirror the byte limits enforced
+  // by parseRuleImportEnvelope; the schema caps are a first-pass sanity limit in chars.
+  RequestBase.extend({
+    type: z.literal('customRule.preview'),
+    envelopeText: z.string().min(1).max(MAX_IMPORT_BYTES),
+  }),
+  RequestBase.extend({
+    type: z.literal('customRule.import'),
+    envelopeText: z.string().min(1).max(MAX_IMPORT_BYTES),
+  }),
+  RequestBase.extend({ type: z.literal('customRule.list') }),
+  RequestBase.extend({
+    type: z.literal('customRule.setEnabled'),
+    ruleId: Id,
+    enabled: z.boolean(),
+  }),
+  RequestBase.extend({
+    type: z.literal('customRule.save'),
+    ruleId: Id,
+    ruleText: z.string().min(1).max(MAX_RULE_BYTES),
+  }),
+  RequestBase.extend({ type: z.literal('customRule.delete'), ruleId: Id }),
+  RequestBase.extend({
+    type: z.literal('customRule.export'),
+    ruleIds: z.array(Id).min(1).max(100),
+  }),
 ]);
 export const ErrorCodeSchema = z.enum([
   'UNSUPPORTED_URL',
@@ -524,6 +633,62 @@ const ResultSchema = z
       code: ErrorCodeSchema,
     }),
     z.strictObject({ state: z.literal('empty') }),
+    z.strictObject({
+      state: z.literal('history'),
+      reports: z.array(ScanReportSchema).max(MAX_HISTORY_LIST),
+    }),
+    z.strictObject({ state: z.literal('archived'), scanId: Id, report: ScanReportSchema }),
+    z.strictObject({ state: z.literal('settings'), settings: SettingsSchema }),
+    z.strictObject({ state: z.literal('deleted'), scanId: Id }),
+    z.strictObject({ state: z.literal('cleared'), scope: z.enum(['history', 'all']) }),
+    // Custom-rule lifecycle results (F09). Rule JSON bodies are never listed, only metadata.
+    z.strictObject({
+      state: z.literal('custom-rule-preview'),
+      rules: z.array(DetectionRuleSchema).max(100),
+      collisions: z
+        .array(
+          z.strictObject({
+            ruleId: Id,
+            kind: z.enum(['builtin-rule-id', 'technology-mismatch', 'duplicate-id']),
+          }),
+        )
+        .max(200),
+    }),
+    z.strictObject({
+      state: z.literal('custom-rules'),
+      rules: z
+        .array(
+          z.strictObject({
+            id: Id,
+            technologyId: Id,
+            name: z.string().min(1).max(80),
+            enabled: z.boolean(),
+            revision: z.number().int().min(1),
+            updatedAt: Timestamp,
+            sizeBytes: z.number().int().min(0).max(MAX_RULE_BYTES),
+          }),
+        )
+        .max(200),
+    }),
+    z.strictObject({
+      state: z.literal('custom-rule-imported'),
+      imported: z.number().int().min(1).max(100),
+    }),
+    z.strictObject({
+      state: z.literal('custom-rule-updated'),
+      ruleId: Id,
+      enabled: z.boolean(),
+    }),
+    z.strictObject({
+      state: z.literal('custom-rule-saved'),
+      ruleId: Id,
+      revision: z.number().int().min(1),
+    }),
+    z.strictObject({ state: z.literal('custom-rule-deleted'), ruleId: Id }),
+    z.strictObject({
+      state: z.literal('custom-rule-export'),
+      envelopeText: z.string().min(1).max(MAX_IMPORT_BYTES),
+    }),
   ])
   .superRefine((result, ctx) => {
     if (result.state === 'completed' && result.scanId !== result.report.snapshot.scanId) {
@@ -531,6 +696,9 @@ const ResultSchema = z
     }
     if (result.state === 'collected' && result.scanId !== result.collection.snapshot.scanId) {
       ctx.addIssue({ code: 'custom', message: 'Collection and result scan IDs disagree' });
+    }
+    if (result.state === 'archived' && result.scanId !== result.report.snapshot.scanId) {
+      ctx.addIssue({ code: 'custom', message: 'Archived result and report scan IDs disagree' });
     }
   });
 
@@ -620,13 +788,6 @@ export const ResponseSchema = z.discriminatedUnion('ok', [
     code: ErrorCodeSchema,
   }),
 ]);
-export const SettingsSchema = z.strictObject({
-  schemaVersion: z.literal(CONTRACT_SCHEMA_VERSION),
-  theme: z.enum(['system', 'light', 'dark']),
-  historyEnabled: z.boolean(),
-  retentionDays: z.number().int().min(1).max(365),
-  maxScans: z.number().int().min(1).max(500),
-});
 export const RuleImportSchema = z
   .strictObject({
     schemaVersion: z.literal(CONTRACT_SCHEMA_VERSION),
@@ -670,12 +831,16 @@ export type CollectorPayload = z.infer<typeof CollectorPayloadSchema>;
 export type EvidenceSnapshot = z.infer<typeof EvidenceSnapshotSchema>;
 export type DetectionRule = z.infer<typeof DetectionRuleSchema>;
 export type Detection = z.infer<typeof DetectionSchema>;
+export type ScoringFamily = z.infer<typeof ScoringFamilySchema>;
+export type ScoringCap = z.infer<typeof ScoringCapSchema>;
+export type DetectionExplanation = z.infer<typeof DetectionExplanationSchema>;
 export type ScanReport = z.infer<typeof ScanReportSchema>;
 export type EvidenceCollection = z.infer<typeof EvidenceCollectionSchema>;
 export type Request = z.infer<typeof RequestSchema>;
 export type Response = z.infer<typeof ResponseSchema>;
 export type Settings = z.infer<typeof SettingsSchema>;
 export type RuleRegistry = z.infer<typeof RuleRegistrySchema>;
+export type RuleImport = z.infer<typeof RuleImportSchema>;
 export type ScanJob = z.infer<typeof ScanJobSchema>;
 export type ScanSession = z.infer<typeof ScanSessionSchema>;
 export type ScanErrorCode = z.infer<typeof ErrorCodeSchema>;

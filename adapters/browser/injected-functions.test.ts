@@ -1,6 +1,10 @@
 import { afterEach, expect, test } from 'vitest';
 import { CollectorPayloadSchema } from '@stack-o-scope/shared';
-import { isolatedCollector, mainWorldDescriptorProbe } from './injected-functions.js';
+import {
+  isolatedCollector,
+  isValidDescriptorProbeResult,
+  mainWorldDescriptorProbe,
+} from './injected-functions.js';
 
 const originalReact = Object.getOwnPropertyDescriptor(globalThis, 'React');
 const originalPrestaShop = Object.getOwnPropertyDescriptor(globalThis, 'prestashop');
@@ -202,4 +206,81 @@ test('Remix correlated descriptors are reduced to fixed tokens without reading v
     value: 'remix-framework',
   });
   expect(invoked).toBe(false);
+});
+
+test('a `$` alias alone is not a jQuery signal; the jQuery descriptor still matches', () => {
+  const cleanup: Array<[string, PropertyDescriptor | undefined]> = [];
+  const define = (name: string, value: unknown) => {
+    cleanup.push([name, Object.getOwnPropertyDescriptor(globalThis, name)]);
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+  };
+  try {
+    define('$', function dollarAlias() {});
+    let payload = mainWorldDescriptorProbe() as {
+      features: Array<{ source: string; key: string; value: string }>;
+    };
+    expect(payload.features).not.toContainEqual(
+      expect.objectContaining({ value: 'jquery-global' }),
+    );
+
+    define('jQuery', function jQuery() {});
+    payload = mainWorldDescriptorProbe() as {
+      features: Array<{ source: string; key: string; value: string }>;
+    };
+    expect(payload.features).toContainEqual({
+      source: 'js-global',
+      key: 'descriptor',
+      value: 'jquery-global',
+    });
+  } finally {
+    for (const [name, descriptor] of cleanup.reverse()) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else Reflect.deleteProperty(globalThis, name);
+    }
+  }
+});
+
+test('probe results are only valid as fixed descriptor payloads', () => {
+  const valid = { features: [{ source: 'js-global', key: 'descriptor', value: 'react-global' }] };
+  expect(isValidDescriptorProbeResult(valid)).toBe(true);
+  expect(isValidDescriptorProbeResult({ features: [] })).toBe(true);
+  for (const invalid of [
+    undefined,
+    null,
+    'features',
+    {},
+    { features: 'react-global' },
+    { features: [undefined] },
+    { features: [{ source: 'page', key: 'descriptor', value: 'react-global' }] },
+    { features: [{ source: 'js-global', key: 'marker', value: 'react-global' }] },
+    { features: [{ source: 'js-global', key: 'descriptor', value: 42 }] },
+    { features: [{ source: 'js-global', key: 'descriptor', value: 'react-global', extra: true }] },
+  ]) {
+    expect(isValidDescriptorProbeResult(invalid)).toBe(false);
+  }
+});
+
+test('Drupal session cookie names must be exactly 32 hex characters', async () => {
+  const { Window } = await import('happy-dom');
+  const window = new Window({ url: 'https://fixture.test/' });
+  // sess + 12 hex matched the previous loose pattern and must no longer match.
+  window.document.cookie = 'sessabcdefgh=OLD_PATTERN_CANARY';
+  window.document.cookie = `SESS${'a'.repeat(32)}=COOKIE_VALUE_CANARY`;
+  window.document.cookie = `SSESS${'b'.repeat(32)}=COOKIE_VALUE_CANARY`;
+  window.document.cookie = `SESS${'c'.repeat(31)}=TOO_SHORT_CANARY`;
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: window.document });
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: window.location });
+  Object.defineProperty(globalThis, 'NodeFilter', { configurable: true, value: window.NodeFilter });
+  try {
+    const result = CollectorPayloadSchema.parse(isolatedCollector());
+    // SESS... and SSESS... dedupe to the single fixed token; loose/short names emit nothing.
+    expect(result.features).toEqual([
+      { source: 'cookie-name', key: 'name', value: 'drupal-session-cookie' },
+    ]);
+    expect(result.sources['cookie-name']).toBe('available');
+    expect(JSON.stringify(result)).not.toContain('OLD_PATTERN_CANARY');
+    expect(JSON.stringify(result)).not.toContain('TOO_SHORT_CANARY');
+  } finally {
+    await window.happyDOM.abort();
+  }
 });

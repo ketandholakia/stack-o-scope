@@ -1,6 +1,7 @@
 import {
   CollectorPayloadSchema,
   CONTRACT_SCHEMA_VERSION,
+  EVIDENCE_SOURCES,
   EvidenceCollectionSchema,
   MAX_EVIDENCE_BYTES,
   MAX_SESSION_JOBS,
@@ -15,6 +16,32 @@ import {
 const COLLECTION_TIMEOUT_MS = 2_000;
 const SESSION_KEY = 'scan-session-v1';
 
+// The typed failure class lives in the contract layer so browser handlers and the
+// background share it; re-exported here for the scan pipeline's existing import paths.
+import { ScanFailure } from '@stack-o-scope/shared';
+export { ScanFailure };
+
+/**
+ * Parsed check that a scan.start sender URL is the bundled popup document of this extension.
+ * Accepts any URL string on the extension origin whose path is exactly /popup.html. Compares
+ * protocol and host rather than URL.origin because non-special schemes (chrome-extension:) have
+ * a null opaque origin in URL parsers outside the browser.
+ */
+export function isAuthorizedPopupSenderUrl(senderUrl: unknown, popupUrl: string): boolean {
+  if (typeof senderUrl !== 'string' || typeof popupUrl !== 'string') return false;
+  try {
+    const sender = new URL(senderUrl);
+    const popup = new URL(popupUrl);
+    return (
+      sender.protocol === popup.protocol &&
+      sender.host === popup.host &&
+      sender.pathname === '/popup.html'
+    );
+  } catch {
+    return false;
+  }
+}
+
 export interface ScanTarget {
   readonly tabId: number;
   readonly url: string;
@@ -26,7 +53,9 @@ export interface ScanPlatform {
   collect(target: ScanTarget): Promise<unknown>;
   stillCurrent(target: ScanTarget): Promise<boolean>;
   stillCurrentReport?(tabId: number, documentId: string, origin: string): Promise<boolean>;
-  detect?(collection: EvidenceCollection): ScanReport;
+  detect?(collection: EvidenceCollection): Promise<ScanReport>;
+  /** Best-effort durable-history hook; rejections never affect the scan result. */
+  archive?(report: ScanReport, tabId: number): Promise<void>;
   now(): string;
   id(): string;
 }
@@ -70,24 +99,26 @@ function safeOrigin(rawUrl: string): string | undefined {
 }
 
 function failureCode(error: unknown): ScanErrorCode {
+  if (error instanceof ScanFailure) return error.code;
+  // Remaining errors originate from Chrome APIs, which expose no typed codes; match only the
+  // documented message fragments of those APIs and never our own controlled error text.
   const message = error instanceof Error ? error.message : String(error);
-  if (/unsupported-url/i.test(message)) return 'UNSUPPORTED_URL';
-  if (/validation-failed|collector-payload-too-large/i.test(message)) return 'VALIDATION_FAILED';
   if (
     /restricted|cannot access contents of url|chrome:\/\/|edge:\/\/|chrome web store/i.test(message)
   )
     return 'RESTRICTED_PAGE';
-  if (/permission|activeTab|access|cannot access contents/i.test(message)) return 'ACCESS_REQUIRED';
-  if (/no tab|tab not found/i.test(message)) return 'UNSUPPORTED_URL';
-  if (/document|frame|navigation|context invalidated/i.test(message)) return 'NAVIGATED';
+  if (/permission|activeTab|cannot access contents/i.test(message)) return 'ACCESS_REQUIRED';
+  if (/no tab|tab not found|no tab with id/i.test(message)) return 'UNSUPPORTED_URL';
+  if (/frame|navigation|context invalidated/i.test(message)) return 'NAVIGATED';
   if (/timeout/i.test(message)) return 'COLLECTOR_TIMEOUT';
   return 'INTERNAL_ERROR';
 }
 
 function sanitizeCollectorPayload(input: unknown) {
   if (!input || typeof input !== 'object' || Array.isArray(input))
-    throw new Error('validation-failed');
-  if (Reflect.ownKeys(input).length !== 2) throw new Error('validation-failed');
+    throw new ScanFailure('VALIDATION_FAILED', 'validation-failed');
+  if (Reflect.ownKeys(input).length !== 2)
+    throw new ScanFailure('VALIDATION_FAILED', 'validation-failed');
   const root = Object.getOwnPropertyDescriptors(input);
   const sourcesDescriptor = root.sources;
   const featuresDescriptor = root.features;
@@ -97,7 +128,7 @@ function sanitizeCollectorPayload(input: unknown) {
     !featuresDescriptor ||
     !('value' in featuresDescriptor)
   ) {
-    throw new Error('validation-failed');
+    throw new ScanFailure('VALIDATION_FAILED', 'validation-failed');
   }
   const rawSources = sourcesDescriptor.value;
   const rawFeatures = featuresDescriptor.value;
@@ -107,22 +138,27 @@ function sanitizeCollectorPayload(input: unknown) {
     Array.isArray(rawSources) ||
     !Array.isArray(rawFeatures)
   ) {
-    throw new Error('validation-failed');
+    throw new ScanFailure('VALIDATION_FAILED', 'validation-failed');
   }
-  if (rawFeatures.length > 2000) throw new Error('collector-payload-too-large');
-  if (Reflect.ownKeys(rawSources).length !== 9) throw new Error('validation-failed');
+  if (rawFeatures.length > 2000)
+    throw new ScanFailure('VALIDATION_FAILED', 'collector-payload-too-large');
+  // Derived from the shared schema so adding an evidence source does not silently break scans.
+  if (Reflect.ownKeys(rawSources).length !== EVIDENCE_SOURCES.length)
+    throw new ScanFailure('VALIDATION_FAILED', 'validation-failed');
   const sourceDescriptors = Object.getOwnPropertyDescriptors(rawSources);
   const sources: Record<string, unknown> = {};
   let bytes = 0;
   const stringBytes = (value: string) => {
-    if (value.length > MAX_EVIDENCE_BYTES) throw new Error('collector-payload-too-large');
+    if (value.length > MAX_EVIDENCE_BYTES)
+      throw new ScanFailure('VALIDATION_FAILED', 'collector-payload-too-large');
     return new TextEncoder().encode(value).byteLength;
   };
   for (const [key, descriptor] of Object.entries(sourceDescriptors)) {
     if (!('value' in descriptor) || typeof descriptor.value !== 'string')
-      throw new Error('validation-failed');
+      throw new ScanFailure('VALIDATION_FAILED', 'validation-failed');
     bytes += stringBytes(key) + stringBytes(descriptor.value);
-    if (bytes > MAX_EVIDENCE_BYTES) throw new Error('collector-payload-too-large');
+    if (bytes > MAX_EVIDENCE_BYTES)
+      throw new ScanFailure('VALIDATION_FAILED', 'collector-payload-too-large');
     sources[key] = descriptor.value;
   }
   const features: unknown[] = [];
@@ -134,16 +170,18 @@ function sanitizeCollectorPayload(input: unknown) {
       !descriptor.value ||
       typeof descriptor.value !== 'object'
     ) {
-      throw new Error('validation-failed');
+      throw new ScanFailure('VALIDATION_FAILED', 'validation-failed');
     }
-    if (Reflect.ownKeys(descriptor.value).length > 4) throw new Error('validation-failed');
+    if (Reflect.ownKeys(descriptor.value).length > 4)
+      throw new ScanFailure('VALIDATION_FAILED', 'validation-failed');
     const fields = Object.getOwnPropertyDescriptors(descriptor.value);
     const feature: Record<string, unknown> = {};
     for (const [key, field] of Object.entries(fields)) {
       if (!('value' in field) || typeof field.value !== 'string')
-        throw new Error('validation-failed');
+        throw new ScanFailure('VALIDATION_FAILED', 'validation-failed');
       bytes += stringBytes(key) + stringBytes(field.value);
-      if (bytes > MAX_EVIDENCE_BYTES) throw new Error('collector-payload-too-large');
+      if (bytes > MAX_EVIDENCE_BYTES)
+        throw new ScanFailure('VALIDATION_FAILED', 'collector-payload-too-large');
       feature[key] = field.value;
     }
     features.push(feature);
@@ -239,14 +277,17 @@ export class ScanCoordinator {
 
   async navigationChanged(tabId: number): Promise<void> {
     const scanId = this.currentByTab.get(tabId);
-    if (scanId) {
+    const volatileJob = [...this.volatileJobs.values()]
+      .reverse()
+      .find((entry) => entry.tabId === tabId);
+    // Tabs with no in-memory scan state cannot have work to invalidate; skip the storage read.
+    if (scanId === undefined && volatileJob === undefined) return;
+    if (scanId !== undefined) {
       this.currentByTab.delete(tabId);
       await this.finish(scanId, 'failed', 'NAVIGATED');
     }
-    const session = await this.readSession();
     const job =
-      [...this.volatileJobs.values()].reverse().find((entry) => entry.tabId === tabId) ??
-      session.jobs.find((entry) => entry.tabId === tabId);
+      volatileJob ?? (await this.readSession()).jobs.find((entry) => entry.tabId === tabId);
     if (job?.state === 'completed') await this.invalidate(job);
   }
 
@@ -268,7 +309,7 @@ export class ScanCoordinator {
     try {
       const target = await this.platform.inspect(initialJob.tabId);
       const origin = safeOrigin(target.url);
-      if (!origin) throw new Error('unsupported-url');
+      if (!origin) throw new ScanFailure('UNSUPPORTED_URL', 'unsupported-url');
       if (!active()) return;
       await this.updateJob({
         ...initialJob,
@@ -282,7 +323,10 @@ export class ScanCoordinator {
       const rawPayload = await Promise.race([
         this.platform.collect(target),
         new Promise<never>((_, reject) => {
-          timeout = setTimeout(() => reject(new Error('collector-timeout')), COLLECTION_TIMEOUT_MS);
+          timeout = setTimeout(
+            () => reject(new ScanFailure('COLLECTOR_TIMEOUT')),
+            COLLECTION_TIMEOUT_MS,
+          );
         }),
       ]).finally(() => {
         if (timeout !== undefined) clearTimeout(timeout);
@@ -331,7 +375,7 @@ export class ScanCoordinator {
           ),
         ],
       });
-      const report = this.platform.detect?.(collection);
+      const report = (await this.platform.detect?.(collection)) ?? null;
       if (!active()) return;
       const currentBeforePublish = await this.platform.stillCurrent(target);
       if (!active()) return;
@@ -352,6 +396,15 @@ export class ScanCoordinator {
       };
       const saved = await this.updateJob(completedJob);
       if (!saved) this.volatileJobs.set(scanId, { ...completedJob, storageWarning: true });
+      // Durable history is opt-in and best-effort; a failed write never affects the
+      // already-published report.
+      if (report) {
+        try {
+          await this.platform.archive?.(report, initialJob.tabId);
+        } catch {
+          /* History write failures keep the live report visible. */
+        }
+      }
     } catch (error) {
       if (!active()) return;
       await this.finish(scanId, 'failed', failureCode(error));
@@ -413,9 +466,13 @@ export class ScanCoordinator {
         };
       const merged = new Map(parsed.data.jobs.map((job) => [job.scanId, job]));
       for (const job of this.volatileJobs.values()) merged.set(job.scanId, job);
+      // Newest first, so the bounded session never evicts the most recent job.
+      const jobs = [...merged.values()].sort(
+        (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
+      );
       return {
         schemaVersion: CONTRACT_SCHEMA_VERSION,
-        jobs: [...merged.values()].slice(0, MAX_SESSION_JOBS),
+        jobs: jobs.slice(0, MAX_SESSION_JOBS),
       };
     } catch {
       return {

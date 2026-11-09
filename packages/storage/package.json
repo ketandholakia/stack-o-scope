@@ -4,9 +4,13 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@stack-o-scope/shared": "workspace:*"
+    "@stack-o-scope/shared": "workspace:*",
+    "dexie": "^4.2.1"
   },
   "exports": {
     ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.3"
   }
 }

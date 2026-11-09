@@ -6,9 +6,17 @@ Stack-O-Scope is a local-first website technology intelligence extension foundat
 
 ## Current status
 
-Architecture A01–A08 approved by the project owner on 2026-11-04. F00-F03 are implemented; F04 is partial with eight enabled technologies (WordPress, Joomla, jQuery, Bootstrap, Vue, Next.js, Google Tag Manager, Google tag) and does not meet its 50-ID target. The WXT foundation, shared contracts, bounded collection, independent engine, candidate catalog and small synthetic corpus exist. Engine matching remains unwired to scan orchestration/UI; durable history is not implemented. F02 collection is not presented as findings. This is not a product release or security/privacy audit.
+All foundation and feature phases F00–F10 are implemented with automated evidence (as of 2026-11-10): bounded collection, pure engine with score explanations, bundled catalog of 34 IDs (29 enabled — the 50-ID target is unmet), popup/side-panel UI with Scan/History/Rules/Compare views, opt-in Dexie history, custom-rule import/activation/export, JSON/CSV/Markdown exports with safe local downloads, and client-side scan comparison. The F11 release-audit pass is documented (manifest/CSP/permissions inspection, privacy data-flow audit across all surfaces, dependency license inventory, byte-identical double-build, packaged zip with checksum). **Release candidacy is not claimed**: accuracy gates are unmet (independent held-out recall 3/10 vs 0.80), the MIT copyright holder and a private security-reporting channel are owner-blocking items, and the native browser matrix beyond Chrome for Testing 156.0.8078.4 remains pending. See [release notes draft](docs/RELEASE_NOTES_v0.1.0-candidate.md) and the F11 record in [implementation tickets](docs/IMPLEMENTATION_TICKETS.md).
 
 Read [the product requirements](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), and [architecture review](docs/ARCHITECTURE_REVIEW.md). [Implementation tickets](docs/IMPLEMENTATION_TICKETS.md) define the remaining work and its acceptance gates.
+
+## Known limitations
+
+- **Top frame only.** Collection inspects the top frame; iframes and shadow DOM are not scanned.
+- **One-shot scans.** Evidence is collected once, at click time; nothing monitors the page afterwards, and navigation invalidates the previous result.
+- **Low-confidence filename matches.** `react`, `vue`, and `angular` script basenames and `/wp-includes/` paths are matched by filename only and stay low confidence; they can be present without the technology or spoofed by it.
+- **HttpOnly cookies are invisible.** Only `document.cookie` names are observable, so HttpOnly cookies (including the real `wordpress_logged_in_*` auth cookie) are never seen; matching that name is best-effort and its absence is never evidence.
+- **No HTTP headers.** The approved initial permissions do not include header access; server/framework signals that only appear in headers cannot be observed.
 
 ## Foundation setup and checks
 
@@ -36,31 +44,26 @@ The initial generated manifest must contain only `activeTab`, `storage`, `script
 
 Copyright holder/attribution remains pending before distribution. No license file or license grant is included. Catalog feasibility is deferred to F04 research and fixtures.
 
-Foundation validation on 2026-11-04 (Windows, Node v26.7.0, pnpm v11.21.0): frozen-lockfile install, formatting, lint, strict typecheck, Vitest, production build, generated manifest checks, and WXT zip packaging passed. The Vitest runner was also verified to report a deliberate failing assertion; that temporary probe was removed. Playwright E2E has not passed: the bounded Chromium install attempt timed out during download/extraction and the test reported the expected executable missing. CI is configured to install Chromium and run E2E, but CI has not yet run. Native Chrome action/panel behavior remains unverified.
+Validation evidence is dated in [implementation tickets](docs/IMPLEMENTATION_TICKETS.md) (F00–F11 records), [testing](docs/TESTING.md) (release-audit evidence 2026-11-10), and the [F05 native verification checkpoint](docs/F05_NATIVE_VERIFICATION.md). Playwright E2E runs against Chrome for Testing 156.0.8078.4 (branded Chrome no longer supports command-line extension loading); the executable is provided via `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. CI is configured but has not yet run.
 
-F01 validation on 2026-11-04: `pnpm install --frozen-lockfile`, root `pnpm check`, and `pnpm --dir docs/contracts check` passed. Root Vitest reported 26 passing tests (25 contract tests plus the foundation test). The shared and detection-engine packages also typecheck independently with DOM libraries excluded; boundary checks report no forbidden imports or workspace cycles. Chromium E2E and native Chrome action/panel checks remain pending as described above.
-
-F02 validation on 2026-11-04: frozen-lockfile install and root `pnpm check` passed with 40 Vitest tests across 5 files. Happy DOM fixtures and coordinator tests cover safe tokens/canaries, bounded hostile inputs, descriptor getters, source status, supersession, stale navigation, interruption recovery, timeout, permission/restricted errors, and session storage failure. Production WXT build and manifest validation passed; approved permissions and CSP are unchanged. Playwright Chromium installation timed out twice; the E2E run failed because Chromium was unavailable. Actual Chrome injection/world isolation, activeTab grant, native navigation, and side-panel checks remain unverified.
-
-F03 validation (2026-11-04): `rtk proxy pnpm check` passed formatting, lint, boundaries, root/shared/engine typechecks, all 60 Vitest tests across 8 files, production build, and manifest validation. Standalone engine typecheck and its 18 unit tests passed. Collector-to-engine integration uses local Happy DOM fixtures and test-only rules. Benchmark (`pnpm benchmark:engine`): Node v26.7.0, Windows 10.0.26100 x64, 50 rules / 2,000 features, 3 warmups / 11 measured runs, median 22.678 ms / p95 33.463 ms. Production catalog development remains F04. Actual Chromium/native extension checks remain outstanding.
-
-F04 is **incomplete and continuing**: 18 registry IDs include one replacement candidate; 8 are enabled. Current synthetic counts: TP=8, FP=0, FN=0, TN=160; precision/observable recall 100%, FPR 0%; version accuracy 1/1, unknown versions 7/8; coverage 8/50. These samples are too small for broad accuracy claims or to meet release accuracy targets. See `docs/DETECTION_RULES.md` and the F04 ticket for candidate classification and batch details. Chromium verification and scan/UI integration remain outstanding.
+Copyright holder/attribution remains pending before distribution. No license file or license grant is included. Catalog expansion to the 50-ID release target is deferred to F04 (29 enabled today).
 
 ## Documentation
 
-| Document                                           | Purpose                                                  |
-| -------------------------------------------------- | -------------------------------------------------------- |
-| [PRD](docs/PRD.md)                                 | Scope, requirements, release criteria, user journeys     |
-| [Architecture](docs/ARCHITECTURE.md)               | Boundaries, planned workspace, scan lifecycle, decisions |
-| [Data model](docs/DATA_MODEL.md)                   | Contracts, protocol, persistence, migrations             |
-| [Detection rules](docs/DETECTION_RULES.md)         | Restricted matching, confidence, conflicts, catalog plan |
-| [Security](docs/SECURITY.md)                       | Permissions, privacy, threats, export safety             |
-| [Testing](docs/TESTING.md)                         | Test matrix, corpus, accuracy and release gates          |
-| [Roadmap](docs/ROADMAP.md)                         | Twelve gated implementation phases                       |
-| [Tickets](docs/IMPLEMENTATION_TICKETS.md)          | Dependencies, concrete tasks and completion criteria     |
-| [Review](docs/ARCHITECTURE_REVIEW.md)              | Proposed decisions, risks, approval record               |
-| [Master prompt](docs/MASTER_DEVELOPMENT_PROMPT.md) | Detailed implementation specification                    |
-| [Sources](docs/SOURCES.md)                         | Official technical references and their implications     |
+| Document                                                   | Purpose                                                  |
+| ---------------------------------------------------------- | -------------------------------------------------------- |
+| [PRD](docs/PRD.md)                                         | Scope, requirements, release criteria, user journeys     |
+| [Architecture](docs/ARCHITECTURE.md)                       | Boundaries, planned workspace, scan lifecycle, decisions |
+| [Data model](docs/DATA_MODEL.md)                           | Contracts, protocol, persistence, migrations             |
+| [Detection rules](docs/DETECTION_RULES.md)                 | Restricted matching, confidence, conflicts, catalog plan |
+| [Security](docs/SECURITY.md)                               | Permissions, privacy, threats, export safety             |
+| [Privacy data-flow audit](docs/PRIVACY_DATA_FLOW_AUDIT.md) | Stage-by-stage scan-path privacy review and limits       |
+| [Testing](docs/TESTING.md)                                 | Test matrix, corpus, accuracy and release gates          |
+| [Roadmap](docs/ROADMAP.md)                                 | Twelve gated implementation phases                       |
+| [Tickets](docs/IMPLEMENTATION_TICKETS.md)                  | Dependencies, concrete tasks and completion criteria     |
+| [Review](docs/ARCHITECTURE_REVIEW.md)                      | Proposed decisions, risks, approval record               |
+| [Master prompt](docs/MASTER_DEVELOPMENT_PROMPT.md)         | Detailed implementation specification                    |
+| [Sources](docs/SOURCES.md)                                 | Official technical references and their implications     |
 
 ## Shared contracts
 

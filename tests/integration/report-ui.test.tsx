@@ -56,6 +56,10 @@ test('actual collector → production registry → engine report → accessible 
   expect(mount.textContent).toContain('WordPress');
   expect(mount.textContent).toContain('Version 6.5.2');
   expect(mount.textContent).toContain('Limited catalog coverage');
+  // F07: the score explanation traces the finding to its correlation family and cap.
+  expect(mount.textContent).toContain('Signal families: Metadata 60 (specific)');
+  expect(mount.textContent).toContain('Capped at 84');
+
   const details = mount.querySelector('details');
   expect(details?.textContent).toContain('wordpress');
   expect(mount.textContent).not.toMatch(/PRIVATE_PAGE_TEXT|secret=CANARY|\/private/);
@@ -110,4 +114,7 @@ test('partial empty production report never claims a technology is absent', asyn
   expect(mount.textContent).toContain('0 recognized');
   expect(mount.textContent).toContain('not proof of absence');
   expect(mount.textContent).toContain('truncated');
+  expect(mount.textContent).toContain(
+    'A collection source hit its size or time budget and stopped early.',
+  );
 });

@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { detectionEngine } from '@stack-o-scope/detection-engine';
-import { ScanSessionSchema } from '@stack-o-scope/shared';
+import { MAX_SESSION_JOBS, ScanSessionSchema } from '@stack-o-scope/shared';
 import { productionRuleRegistry } from '@stack-o-scope/detection-rules';
 import {
   ScanCoordinator,
+  ScanFailure,
+  isAuthorizedPopupSenderUrl,
   type ScanPlatform,
   type ScanTarget,
   type SessionStorage,
@@ -68,7 +70,7 @@ async function waitForTerminal(coordinator: ScanCoordinator, scanId: string) {
 
 describe('scan orchestration', () => {
   afterEach(() => vi.useRealTimers());
-  const detect: ScanPlatform['detect'] = (collection) =>
+  const detect: NonNullable<ScanPlatform['detect']> = async (collection) =>
     detectionEngine.detect(collection.snapshot, productionRuleRegistry.rules, {
       detectedAt: collection.snapshot.capturedAt,
       catalogVersion: productionRuleRegistry.catalogVersion,
@@ -145,7 +147,7 @@ describe('scan orchestration', () => {
     let current = true;
     const { platform, target } = createPlatform({
       stillCurrentReport: async () => current,
-      detect: (collection) =>
+      detect: async (collection) =>
         detectionEngine.detect(collection.snapshot, productionRuleRegistry.rules, {
           detectedAt: collection.snapshot.capturedAt,
           catalogVersion: productionRuleRegistry.catalogVersion,
@@ -175,7 +177,7 @@ describe('scan orchestration', () => {
     storage.failWrites = true;
     const { platform, target } = createPlatform({
       collect: async () => ({ ...payload, sources: { ...payload.sources, css: 'truncated' } }),
-      detect: (collection) =>
+      detect: async (collection) =>
         detectionEngine.detect(collection.snapshot, productionRuleRegistry.rules, {
           detectedAt: collection.snapshot.capturedAt,
           catalogVersion: productionRuleRegistry.catalogVersion,
@@ -364,5 +366,154 @@ describe('scan orchestration', () => {
       state: 'failed',
       code: 'COLLECTOR_TIMEOUT',
     });
+  });
+
+  test('maps typed ScanFailure codes directly without message sniffing', async () => {
+    const typed = createPlatform({
+      inspect: async () => {
+        throw new ScanFailure('UNSUPPORTED_URL', 'unsupported-url');
+      },
+    });
+    const typedCoordinator = new ScanCoordinator(typed.platform, new MemoryStorage());
+    const typedScan = await typedCoordinator.start(typed.target.tabId);
+    expect(await waitForTerminal(typedCoordinator, typedScan.scanId)).toMatchObject({
+      state: 'failed',
+      code: 'UNSUPPORTED_URL',
+    });
+
+    // Chrome API errors carry no typed codes; documented message fragments still map.
+    const chromeFrame = createPlatform({
+      collect: async () => {
+        throw new Error('Frame with ID 0 was removed.');
+      },
+    });
+    const chromeCoordinator = new ScanCoordinator(chromeFrame.platform, new MemoryStorage());
+    const chromeScan = await chromeCoordinator.start(chromeFrame.target.tabId);
+    expect(await waitForTerminal(chromeCoordinator, chromeScan.scanId)).toMatchObject({
+      state: 'failed',
+      code: 'NAVIGATED',
+    });
+
+    // Unrecognized messages stay internal and never leak details.
+    const unknown = createPlatform({
+      collect: async () => {
+        throw new Error('INTERNAL_DETAIL_CANARY');
+      },
+    });
+    const unknownCoordinator = new ScanCoordinator(unknown.platform, new MemoryStorage());
+    const unknownScan = await unknownCoordinator.start(unknown.target.tabId);
+    expect(await waitForTerminal(unknownCoordinator, unknownScan.scanId)).toMatchObject({
+      state: 'failed',
+      code: 'INTERNAL_ERROR',
+    });
+  });
+
+  test('rejects payloads whose source set disagrees with the shared evidence-source list', async () => {
+    const missing: Record<string, string> = { ...payload.sources };
+    delete missing.css;
+    const tooMany = { ...payload.sources, unknown: 'available' };
+    for (const sources of [missing, tooMany]) {
+      const { platform, target } = createPlatform({
+        collect: async () => ({ sources, features: [] }),
+      });
+      const coordinator = new ScanCoordinator(platform, new MemoryStorage());
+      const accepted = await coordinator.start(target.tabId);
+      expect(await waitForTerminal(coordinator, accepted.scanId)).toMatchObject({
+        state: 'failed',
+        code: 'VALIDATION_FAILED',
+      });
+    }
+  });
+
+  test('keeps the newest volatile job when storage writes fail', async () => {
+    const storage = new MemoryStorage();
+    storage.failWrites = true;
+    // Fill storage to the session limit with older jobs so an unsorted merge would evict
+    // volatile-only entries appended after them.
+    const oldJobs = Array.from({ length: MAX_SESSION_JOBS }, (_, index) => ({
+      scanId: `scan-old-${index + 1}`,
+      tabId: index + 1,
+      requestedAt: '2026-11-04T11:00:00.000Z',
+      updatedAt: `2026-11-04T11:00:0${index}.000Z`,
+      state: 'failed' as const,
+      code: 'INTERRUPTED' as const,
+      storageWarning: false,
+    }));
+    storage.values.set('scan-session-v1', { schemaVersion: 1, jobs: oldJobs });
+    const { platform, target } = createPlatform();
+    const coordinator = new ScanCoordinator(platform, storage);
+    const first = await coordinator.start(target.tabId);
+    expect(await waitForTerminal(coordinator, first.scanId)).toMatchObject({
+      state: 'collected',
+      storageWarning: true,
+    });
+    const second = await coordinator.start(target.tabId);
+    await waitForTerminal(coordinator, second.scanId);
+    // The superseded newest job must remain visible, not be sliced away by stored entries.
+    expect(await coordinator.get(first.scanId)).toMatchObject({ state: 'superseded' });
+    expect(await coordinator.get(second.scanId)).toMatchObject({ state: 'collected' });
+  });
+
+  test('a failed history archive never affects the completed report', async () => {
+    const archived: Array<{ scanId: string; tabId: number }> = [];
+    const { platform, target } = createPlatform({
+      detect,
+      archive: async (report, tabId) => {
+        archived.push({ scanId: report.snapshot.scanId, tabId });
+        throw new Error('history write failed');
+      },
+    });
+    const storage = new MemoryStorage();
+    const coordinator = new ScanCoordinator(platform, storage);
+    const accepted = await coordinator.start(target.tabId);
+    expect(await waitForTerminal(coordinator, accepted.scanId)).toMatchObject({
+      state: 'completed',
+      storageWarning: false,
+    });
+    expect(archived).toEqual([{ scanId: accepted.scanId, tabId: target.tabId }]);
+    expect((await coordinator.latest(target.tabId)).state).toBe('completed');
+  });
+
+  test('skips session storage reads for tabs without in-memory scan state', async () => {
+    const storage = new MemoryStorage();
+    const { platform, target } = createPlatform();
+    const coordinator = new ScanCoordinator(platform, storage);
+    const getSpy = vi.spyOn(storage, 'get');
+    await coordinator.navigationChanged(999);
+    expect(getSpy).not.toHaveBeenCalled();
+
+    const accepted = await coordinator.start(target.tabId);
+    await waitForTerminal(coordinator, accepted.scanId);
+    getSpy.mockClear();
+    await coordinator.navigationChanged(998);
+    expect(getSpy).not.toHaveBeenCalled();
+    await coordinator.navigationChanged(target.tabId);
+    expect(getSpy).toHaveBeenCalled();
+  });
+});
+
+describe('popup sender authorization', () => {
+  const extensionId = 'abcdefghijklmnopabcdefghijklmnop';
+  const popupUrl = `chrome-extension://${extensionId}/popup.html`;
+
+  test('scan.start sender URLs are parsed for extension origin and exact popup path', () => {
+    expect(isAuthorizedPopupSenderUrl(popupUrl, popupUrl)).toBe(true);
+    // A query string does not change the document path.
+    expect(isAuthorizedPopupSenderUrl(`${popupUrl}?embedded=1`, popupUrl)).toBe(true);
+    for (const rejected of [
+      `chrome-extension://${extensionId}/sidepanel.html`,
+      `chrome-extension://${extensionId}/popup.html/`,
+      `chrome-extension://${extensionId}/nested/popup.html`,
+      `chrome-extension://ponmlkjihgfedcbaponmlkjihgfedcba/popup.html`,
+      'https://evil.example/popup.html',
+      `chrome-extension://${extensionId}`,
+      'not a url',
+      undefined,
+      null,
+      42,
+    ]) {
+      expect(isAuthorizedPopupSenderUrl(rejected, popupUrl)).toBe(false);
+    }
+    expect(isAuthorizedPopupSenderUrl(popupUrl, 'not a url')).toBe(false);
   });
 });

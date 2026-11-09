@@ -122,6 +122,26 @@ describe('bounded page evidence collection', () => {
     window.happyDOM.abort();
   });
 
+  test('recognizes only fixed-length Drupal session cookie names', () => {
+    const window = new Window({ url: 'https://example.test' });
+    // sess + 12 hex matched the previous loose pattern and must no longer match.
+    window.document.cookie = 'sessabcdefgh=OLD_PATTERN_CANARY';
+    window.document.cookie = `SESS${'a'.repeat(32)}=COOKIE_VALUE_CANARY`;
+    window.document.cookie = `SSESS${'b'.repeat(32)}=COOKIE_VALUE_CANARY`;
+    window.document.cookie = `SESS${'c'.repeat(31)}=TOO_SHORT_CANARY`;
+    const result = collectPageEvidence(
+      window.document as unknown as Document,
+      window.location.href,
+    );
+    // SESS... and SSESS... dedupe to the single fixed token; loose/short names emit nothing.
+    expect(result.features).toEqual([
+      { source: 'cookie-name', key: 'name', value: 'drupal-session-cookie' },
+    ]);
+    expect(JSON.stringify(result)).not.toContain('OLD_PATTERN_CANARY');
+    expect(JSON.stringify(result)).not.toContain('TOO_SHORT_CANARY');
+    window.happyDOM.abort();
+  });
+
   test('ignores unknown generator strings and oversized URL/meta attributes without retaining them', () => {
     const window = new Window({ url: 'https://example.test' });
     const secret = 'RAW_META_CANARY_' + 'x'.repeat(400);

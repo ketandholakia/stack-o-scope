@@ -5,3 +5,4 @@ docs/contracts/pnpm-lock.yaml
 node_modules/
 # Byte-frozen before held-out acquisition; changing whitespace invalidates the preregistration hash.
 docs/corpus/f04-negative-heldout-reservation.json
+.zcode/

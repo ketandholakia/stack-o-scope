@@ -266,13 +266,18 @@ export function isolatedCollector(): unknown {
         if (delimiter <= 0) continue;
         const name = pair.slice(0, delimiter).trim();
         const lower = name.toLowerCase();
+        // wordpress_logged_in_* is HttpOnly, so it never appears in document.cookie; this match
+        // is best-effort for non-HttpOnly mirrors and no rule may treat its absence as evidence.
         const token = lower.startsWith('wordpress_logged_in_')
           ? 'wordpress-auth-cookie'
           : lower.startsWith('wp-settings-')
             ? 'wordpress-settings-cookie'
             : lower === 'wordpress_test_cookie'
               ? 'wordpress-test-cookie'
-              : /^sess[a-f0-9]{8,}$/i.test(name)
+              : // Drupal session cookies are "sess" plus exactly 32 lowercase hex characters
+                // (optionally with a leading "s" for some deployments); a fixed-length match
+                // avoids false positives on arbitrary short sess* names.
+                /^s?sess[a-f0-9]{32}$/i.test(name)
                 ? 'drupal-session-cookie'
                 : undefined;
         if (token && !add('cookie-name', 'name', token)) break;
@@ -291,8 +296,10 @@ export function mainWorldDescriptorProbe(): unknown {
     ['ReactDOM', 'react-dom-global'],
     ['Vue', 'vue-global'],
     ['ng', 'angular-global'],
+    // jQuery only. `$` is deliberately absent: too many unrelated libraries alias it, so a `$`
+    // descriptor alone is not a jQuery signal. jQuery itself sets both names, so the
+    // jquery-global token still reaches any rule from this single entry.
     ['jQuery', 'jquery-global'],
-    ['$', 'jquery-global'],
     ['Shopify', 'shopify-global'],
     ['prestashop', 'prestashop-global'],
     ['_paq', 'matomo-global'],
@@ -318,4 +325,23 @@ export function mainWorldDescriptorProbe(): unknown {
   if (found.has('remix-context-global') && found.has('remix-route-modules-global'))
     features.push({ source: 'js-global', key: 'descriptor', value: 'remix-framework' });
   return { features };
+}
+
+/**
+ * Type guard for a MAIN-world probe result: an object whose `features` array holds only
+ * {source:'js-global', key:'descriptor', value:string} entries. The background marks the
+ * js-global source available only when this passes.
+ */
+export function isValidDescriptorProbeResult(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+  const features = (payload as { features?: unknown }).features;
+  if (!Array.isArray(features)) return false;
+  return features.every((feature) => {
+    if (feature === null || typeof feature !== 'object' || Array.isArray(feature)) return false;
+    if (Reflect.ownKeys(feature).length !== 3) return false;
+    const entry = feature as { source?: unknown; key?: unknown; value?: unknown };
+    return (
+      entry.source === 'js-global' && entry.key === 'descriptor' && typeof entry.value === 'string'
+    );
+  });
 }
