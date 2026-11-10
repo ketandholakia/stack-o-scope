@@ -329,6 +329,8 @@ const independentlySupported = new Set([
   'woocommerce',
   'google-tag-manager',
   'google-tag',
+  // Ghost: core renderer verified 2026-11-10 — ghost_head.js emits `Ghost <version>`.
+  'ghost',
 ]);
 
 const rules: DetectionRule[] = ruleSpecs.map(
@@ -500,10 +502,13 @@ export const catalogProvenance = {
         'Generator can be changed, removed, or spoofed. The canonical default contains no version, so that detection remains version-unknown.',
     },
     ghost: {
-      source: 'https://ghost.org/docs/themes/',
-      sourceLicense: 'Ghost documentation terms; factual reference only',
-      rationale: 'Exact generator product token.',
-      limitations: 'May be removed or spoofed.',
+      source:
+        'https://github.com/TryGhost/Ghost/blob/main/ghost/core/frontend/helpers/ghost_head.js',
+      sourceLicense: 'Ghost core is MIT; factual reference to the emitted markup only',
+      rationale:
+        'Core renderer verified 2026-11-10: ghost_head.js renders `<meta name="generator" content="Ghost \' + safeVersion + \'">`, matching the collector token `ghost` plus a bounded numeric version. Corroborated by docs.ghost.org ({{ghost_head}} outputs the generator tag).',
+      limitations:
+        'Themes may omit {{ghost_head}} or replace the whole head, and code injection can imitate the tag; a Ghost mention in page text is not evidence. The version grammar rejects prerelease suffixes.',
     },
     webflow: {
       source:

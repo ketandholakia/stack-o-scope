@@ -2,7 +2,7 @@
 
 ## Current State and Review Boundary
 
-Architecture decisions A01–A08 were approved by the project owner on 2026-11-04. Phases 0–3 are implemented, and F04 has a partial catalog: eight enabled independently supported technology IDs, not the 50 target. The engine is not yet wired into scan orchestration/UI; durable history and a validated 50-rule catalog do not exist. Read `docs/ARCHITECTURE_REVIEW.md` and `docs/IMPLEMENTATION_TICKETS.md` before phase work; the master prompt is the detailed specification.
+Architecture decisions A01–A08 were approved by the project owner on 2026-11-04. Phases 0–3 are implemented, and F04 has a partial catalog: thirty enabled independently supported technology IDs, not the 50 target. The engine is not yet wired into scan orchestration/UI; durable history and a validated 50-rule catalog do not exist. Read `docs/ARCHITECTURE_REVIEW.md` and `docs/IMPLEMENTATION_TICKETS.md` before phase work; the master prompt is the detailed specification.
 
 ## Architecture and Data Boundaries
 

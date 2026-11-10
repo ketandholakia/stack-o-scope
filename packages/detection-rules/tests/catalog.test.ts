@@ -25,6 +25,7 @@ import { holdoutV17 } from './fixtures/holdout-v17.js';
 import { holdoutV18 } from './fixtures/holdout-v18.js';
 import { holdoutV19 } from './fixtures/holdout-v19.js';
 import { holdoutV20 } from './fixtures/holdout-v20.js';
+import { holdoutV21 } from './fixtures/holdout-v21.js';
 
 const observedAt = '2026-11-04T12:00:00.000Z';
 const technologyIds = productionRuleRegistry.rules.map((rule) => rule.technology.id);
@@ -235,6 +236,7 @@ describe('bundled catalog collector-to-normalizer-to-engine corpus', () => {
       'drupal',
       'fathom',
       'gatsby',
+      'ghost',
       'google-tag',
       'google-tag-manager',
       'htmx',
@@ -290,7 +292,7 @@ describe('bundled catalog collector-to-normalizer-to-engine corpus', () => {
       0,
     );
     console.info('F04_CALIBRATION', JSON.stringify({ fixtures: results.length, tp, fp, fn, tn }));
-    expect({ tp, fp, fn, tn }).toEqual({ tp: 29, fp: 0, fn: 0, tn: 812 });
+    expect({ tp, fp, fn, tn }).toEqual({ tp: 30, fp: 0, fn: 0, tn: 870 });
     expect(results.every(({ actual }) => actual.length === 1)).toBe(true);
   });
 
@@ -433,6 +435,26 @@ describe('bundled catalog collector-to-normalizer-to-engine corpus', () => {
     );
     expect(JSON.stringify(observed)).not.toContain('20.0.0');
     expect(ids(collect('<app-root></app-root>', 76))).not.toContain('angular');
+  });
+
+  test('Ghost matches the exact core ghost_head generator output only', () => {
+    // Core evidence: TryGhost/Ghost ghost_head.js renders "Ghost ' + safeVersion".
+    const observed = collect('<meta name="generator" content="Ghost 5.87">', 79);
+    expect(observed.features).toContainEqual(
+      expect.objectContaining({
+        source: 'meta',
+        key: 'generator',
+        value: 'ghost',
+        version: '5.87',
+      }),
+    );
+    for (const nonmatching of [
+      '<meta name="generator" content="Ghost CMS">',
+      '<meta name="generator" content="Ghost 6.0.0-beta.1">',
+      '<meta name="application-name" content="Ghost 5.87">',
+    ]) {
+      expect(ids(collect(nonmatching, 80))).not.toContain('ghost');
+    }
   });
 
   test('TYPO3 matches only the exact PageRenderer default generator assertion', () => {
@@ -611,7 +633,9 @@ describe('bundled catalog collector-to-normalizer-to-engine corpus', () => {
                         ? { d3: '7' }
                         : id === 'drupal'
                           ? { drupal: '11.0' }
-                          : {},
+                          : id === 'ghost'
+                            ? { ghost: '5.9' }
+                            : {},
       })),
       ...[
         '<main><h1>Plain documentation</h1><p>React, Drupal, Shopify, Bootstrap</p></main>',
@@ -682,11 +706,11 @@ describe('bundled catalog collector-to-normalizer-to-engine corpus', () => {
     };
 
     const calibrationCounts = evaluate(calibrationCases, enabledIds);
-    expect(calibrationCounts).toEqual({ tp: 29, fp: 0, fn: 0, tn: 870 });
+    expect(calibrationCounts).toEqual({ tp: 30, fp: 0, fn: 0, tn: 930 });
     expect(versionMetrics(calibrationCases)).toMatchObject({
-      detections: 29,
-      correctReported: 8,
-      reported: 8,
+      detections: 30,
+      correctReported: 9,
+      reported: 9,
       unknown: 21,
       versionAccuracy: 1,
     });
@@ -733,20 +757,20 @@ describe('bundled catalog collector-to-normalizer-to-engine corpus', () => {
         : collect(fixture.markup, 400 + index),
     }));
     const holdoutV5Counts = evaluate(holdoutV5Cases);
-    expect(holdoutV5Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 83 });
+    expect(holdoutV5Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 86 });
     const holdoutV6Cases = holdoutV6.map((fixture, index) => ({
       expected: fixture.expected,
       snapshot: collect(fixture.markup, 500 + index),
     }));
     const holdoutV6Counts = evaluate(holdoutV6Cases);
-    expect(holdoutV6Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 83 });
+    expect(holdoutV6Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 86 });
     const holdoutV7Cases = holdoutV7.map((fixture, index) => ({
       expected: fixture.expected,
       ...(fixture.expectedVersions ? { expectedVersions: fixture.expectedVersions } : {}),
       snapshot: collect(fixture.markup, 600 + index),
     }));
     const holdoutV7Counts = evaluate(holdoutV7Cases);
-    expect(holdoutV7Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 83 });
+    expect(holdoutV7Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 86 });
     const holdoutV8Cases = holdoutV8.map((fixture, index) => ({
       expected: fixture.expected,
       snapshot: fixture.expected.includes('prestashop')
@@ -754,7 +778,7 @@ describe('bundled catalog collector-to-normalizer-to-engine corpus', () => {
         : collect(fixture.markup, 700 + index),
     }));
     const holdoutV8Counts = evaluate(holdoutV8Cases);
-    expect(holdoutV8Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 83 });
+    expect(holdoutV8Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 86 });
     const holdoutV9Cases = holdoutV9.map((fixture, index) => ({
       expected: fixture.expected,
       snapshot: fixture.expected.includes('matomo')
@@ -762,32 +786,32 @@ describe('bundled catalog collector-to-normalizer-to-engine corpus', () => {
         : collect(fixture.markup, 800 + index),
     }));
     const holdoutV9Counts = evaluate(holdoutV9Cases);
-    expect(holdoutV9Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 83 });
+    expect(holdoutV9Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 86 });
     const holdoutV10Cases = holdoutV10.map((fixture, index) => ({
       expected: fixture.expected,
       snapshot: collect(fixture.markup, 900 + index),
     }));
     const holdoutV10Counts = evaluate(holdoutV10Cases);
-    expect(holdoutV10Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 83 });
+    expect(holdoutV10Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 86 });
     const holdoutV11Cases = holdoutV11.map((fixture, index) => ({
       expected: fixture.expected,
       ...(fixture.expectedVersions ? { expectedVersions: fixture.expectedVersions } : {}),
       snapshot: collect(fixture.markup, 1000 + index),
     }));
     const holdoutV11Counts = evaluate(holdoutV11Cases);
-    expect(holdoutV11Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 83 });
+    expect(holdoutV11Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 86 });
     const holdoutV12Cases = holdoutV12.map((fixture, index) => ({
       expected: fixture.expected,
       snapshot: collect(fixture.markup, 1100 + index),
     }));
     const holdoutV12Counts = evaluate(holdoutV12Cases);
-    expect(holdoutV12Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 83 });
+    expect(holdoutV12Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 86 });
     const holdoutV13Cases = holdoutV13.map((fixture, index) => ({
       expected: fixture.expected,
       snapshot: collect(fixture.markup, 1200 + index),
     }));
     const holdoutV13Counts = evaluate(holdoutV13Cases);
-    expect(holdoutV13Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 83 });
+    expect(holdoutV13Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 86 });
     const holdoutV14Cases = holdoutV14.map((fixture, index) => ({
       expected: fixture.expected,
       snapshot: fixture.expected.includes('remix')
@@ -795,14 +819,14 @@ describe('bundled catalog collector-to-normalizer-to-engine corpus', () => {
         : collect(fixture.markup, 1300 + index),
     }));
     const holdoutV14Counts = evaluate(holdoutV14Cases);
-    expect(holdoutV14Counts).toEqual({ tp: 3, fp: 0, fn: 0, tn: 109 });
+    expect(holdoutV14Counts).toEqual({ tp: 3, fp: 0, fn: 0, tn: 113 });
     const holdoutV15Cases = holdoutV15.map((fixture, index) => ({
       expected: fixture.expected,
       ...(fixture.expectedVersions ? { expectedVersions: fixture.expectedVersions } : {}),
       snapshot: collect(fixture.markup, 1400 + index),
     }));
     const holdoutV15Counts = evaluate(holdoutV15Cases);
-    expect(holdoutV15Counts).toEqual({ tp: 3, fp: 0, fn: 0, tn: 109 });
+    expect(holdoutV15Counts).toEqual({ tp: 3, fp: 0, fn: 0, tn: 113 });
     const holdoutV16Cases = holdoutV16.map((fixture, index) => ({
       expected: fixture.expected,
       snapshot: fixture.expected.includes('matomo')
@@ -810,20 +834,20 @@ describe('bundled catalog collector-to-normalizer-to-engine corpus', () => {
         : collect(fixture.markup, 1500 + index),
     }));
     const holdoutV16Counts = evaluate(holdoutV16Cases);
-    expect(holdoutV16Counts).toEqual({ tp: 3, fp: 0, fn: 0, tn: 109 });
+    expect(holdoutV16Counts).toEqual({ tp: 3, fp: 0, fn: 0, tn: 113 });
     const holdoutV17Cases = holdoutV17.map((fixture, index) => ({
       expected: fixture.expected,
       ...(fixture.expectedVersions ? { expectedVersions: fixture.expectedVersions } : {}),
       snapshot: collect(fixture.markup, 1600 + index),
     }));
     const holdoutV17Counts = evaluate(holdoutV17Cases);
-    expect(holdoutV17Counts).toEqual({ tp: 9, fp: 0, fn: 0, tn: 327 });
+    expect(holdoutV17Counts).toEqual({ tp: 9, fp: 0, fn: 0, tn: 339 });
     const holdoutV18Cases = holdoutV18.map((fixture, index) => ({
       expected: fixture.expected,
       snapshot: collect(fixture.markup, 1700 + index),
     }));
     const holdoutV18Counts = evaluate(holdoutV18Cases);
-    expect(holdoutV18Counts).toEqual({ tp: 3, fp: 0, fn: 0, tn: 109 });
+    expect(holdoutV18Counts).toEqual({ tp: 3, fp: 0, fn: 0, tn: 113 });
     const holdoutV19Cases = holdoutV19.map((fixture, index) => ({
       expected: fixture.expected,
       snapshot: fixture.expected.includes('umami')
@@ -831,13 +855,25 @@ describe('bundled catalog collector-to-normalizer-to-engine corpus', () => {
         : collect(fixture.markup, 1800 + index),
     }));
     const holdoutV19Counts = evaluate(holdoutV19Cases);
-    expect(holdoutV19Counts).toEqual({ tp: 3, fp: 0, fn: 0, tn: 165 });
+    expect(holdoutV19Counts).toEqual({ tp: 3, fp: 0, fn: 0, tn: 171 });
     const holdoutV20Cases = holdoutV20.map((fixture, index) => ({
       expected: fixture.expected,
       snapshot: collect(fixture.markup, 1900 + index),
     }));
     const holdoutV20Counts = evaluate(holdoutV20Cases, enabledIds);
-    expect(holdoutV20Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 144 });
+    expect(holdoutV20Counts).toEqual({ tp: 1, fp: 0, fn: 0, tn: 149 });
+
+    const holdoutV21Cases = holdoutV21.map((fixture, index) => ({
+      expected: fixture.expected,
+      ...(fixture.expectedVersions ? { expectedVersions: fixture.expectedVersions } : {}),
+      snapshot: fixture.markup.includes('WordPress 6.7.1')
+        ? collect(fixture.markup, 2000 + index)
+        : collect(fixture.markup, 2100 + index),
+    }));
+    const holdoutV21Counts = evaluate(holdoutV21Cases, enabledIds);
+    expect(holdoutV21Counts).toEqual({ tp: 3, fp: 0, fn: 0, tn: 267 });
+    const v21Versions = versionMetrics(holdoutV21Cases);
+    expect(v21Versions).toMatchObject({ detections: 3, correctReported: 3, unknown: 0 });
     const umamiGlobalOnly = collectWithDescriptorGlobal(
       '<main><h1>Unrelated Umami-named global</h1></main>',
       1890,

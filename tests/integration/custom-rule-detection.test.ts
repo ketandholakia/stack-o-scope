@@ -11,18 +11,18 @@ const capturedAt = '2026-11-09T12:00:00.000Z';
 function customRule(overrides: Partial<DetectionRule> = {}): DetectionRule {
   return {
     schemaVersion: 1,
-    id: 'custom-ghost-cms',
+    id: 'custom-wix-fixture',
     revision: 1,
     enabled: true,
-    technology: { id: 'ghost', name: 'Ghost', category: 'cms' },
+    technology: { id: 'wix-demo', name: 'Wix (fixture)', category: 'cms' },
     require: 'all',
     conditions: [
       {
-        id: 'ghost-generator',
+        id: 'wix-generator',
         source: 'meta',
         key: 'generator',
         operator: 'equals',
-        value: 'ghost',
+        value: 'wix',
         caseSensitive: false,
         strength: 'specific',
         weight: 60,
@@ -36,7 +36,7 @@ function customRule(overrides: Partial<DetectionRule> = {}): DetectionRule {
 
 function detectWith(rules: DetectionRule[]) {
   const source = document.implementation.createHTMLDocument('source');
-  source.head.innerHTML = '<meta name="generator" content="Ghost">';
+  source.head.innerHTML = '<meta name="generator" content="Wix 1.0">';
   const payload = collectPageEvidence(source as unknown as Document, 'https://fixture.test');
   return detectionEngine.detect(
     {
@@ -62,28 +62,28 @@ function detectWith(rules: DetectionRule[]) {
 
 test('bundled rules alone do not detect the custom signature', () => {
   const report = detectWith(productionRuleRegistry.rules);
-  expect(report.detections.map((detection) => detection.technology.id)).not.toContain('ghost');
+  expect(report.detections.map((detection) => detection.technology.id)).not.toContain('wix-demo');
 });
 
 test('an enabled custom rule joins the merged registry and matches sanitized evidence', () => {
   const report = detectWith(
     mergedDetectionRules(productionRuleRegistry.rules, [
       { rule: customRule(), enabled: true },
-      { rule: customRule({ id: 'staged-ghost', enabled: false }), enabled: false },
+      { rule: customRule({ id: 'staged-wix', enabled: false }), enabled: false },
     ]),
   );
-  const ghost = report.detections.find((detection) => detection.technology.id === 'ghost');
-  expect(ghost).toBeDefined();
-  expect(ghost?.ruleIds).toEqual(['custom-ghost-cms']);
-  expect(ghost?.explanation?.families).toEqual([
+  const wix = report.detections.find((detection) => detection.technology.id === 'wix-demo');
+  expect(wix).toBeDefined();
+  expect(wix?.ruleIds).toEqual(['custom-wix-fixture']);
+  expect(wix?.explanation?.families).toEqual([
     {
       family: 'meta',
       weight: 60,
-      ruleId: 'custom-ghost-cms',
-      conditionId: 'ghost-generator',
+      ruleId: 'custom-wix-fixture',
+      conditionId: 'wix-generator',
       strength: 'specific',
     },
   ]);
   // The staged (disabled) variant of the same signature never matches.
-  expect(report.ruleRevisions.map((revision) => revision.id)).not.toContain('staged-ghost');
+  expect(report.ruleRevisions.map((revision) => revision.id)).not.toContain('staged-wix');
 });

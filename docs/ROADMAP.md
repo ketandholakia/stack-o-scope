@@ -1,6 +1,6 @@
 # Development roadmap
 
-Architecture decisions A01–A08 were approved by the project owner on 2026-11-04. F00–F03 are implemented. F04 remains open with 29 enabled technologies; the owner authorized a **development-sequencing exception** to begin F05 against this partial catalog. This does not change the 50-ID release scope or waive independent-corpus accuracy, privacy, native-browser and release-audit gates. Copyright holder/attribution remains pending before distribution. Estimates in the product proposal are not deadlines.
+Architecture decisions A01–A08 were approved by the project owner on 2026-11-04. F00–F03 are implemented. F04 remains open with 30 enabled technologies; the owner authorized a **development-sequencing exception** to begin F05 against this partial catalog. This does not change the 50-ID release scope or waive independent-corpus accuracy, privacy, native-browser and release-audit gates. Copyright holder/attribution remains pending before distribution. Estimates in the product proposal are not deadlines.
 
 | Phase | Work                               | Exit gate                                                                                     | Ticket                                   |
 | ----- | ---------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------- |
@@ -8,7 +8,7 @@ Architecture decisions A01–A08 were approved by the project owner on 2026-11-0
 | 1     | Architecture/contracts integration | Reviewed contracts promoted; dependency boundaries, protocol and schemas verified             | F01 — complete                           |
 | 2     | Evidence collection                | Safe, bounded top-frame collectors and unsupported/restricted/partial states                  | F02 — implemented; Chromium gate pending |
 | 3     | Pure engine                        | Deterministic matching, scoring, versions, deduplication and conflicts tested                 | F03                                      |
-| 4     | Initial catalog                    | 50 validated rules with provenance and corpus accuracy gate                                   | F04 — open; 29 enabled                   |
+| 4     | Initial catalog                    | 50 validated rules with provenance and corpus accuracy gate                                   | F04 — open; 30 enabled                   |
 | 5     | Popup and panel                    | Functional UI backed by actual scan reports; accessible and responsive                        | F05 — authorized in parallel with F04    |
 | 6     | History                            | Opt-in durable records, search/grouping, deletion, migrations and retention                   | F06                                      |
 | 7     | Evidence/scoring refinement        | Calibrated confidence, detailed provenance and uncertainty presentation                       | F07                                      |
