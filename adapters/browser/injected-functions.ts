@@ -70,7 +70,7 @@ export function isolatedCollector(): unknown {
     [/^ghost(?:\s+([0-9]+(?:\.[0-9]+){0,3}))?$/i, 'ghost'],
     [/^webflow(?:\s+([0-9]+(?:\.[0-9]+){0,3}))?$/i, 'webflow'],
     [/^squarespace(?:\s+([0-9]+(?:\.[0-9]+){0,3}))?$/i, 'squarespace'],
-    [/^wix(?:\.com)?(?:\s+([0-9]+(?:\.[0-9]+){0,3}))?$/i, 'wix'],
+    [/^wix\.com website builder$/i, 'wix'],
     [/^typo3(?: cms)?(?:\s+([0-9]+(?:\.[0-9]+){0,3}))?$/i, 'typo3'],
   ];
   const asset = (
@@ -136,6 +136,8 @@ export function isolatedCollector(): unknown {
       if (/(?:^|\/)angular(?:\.min)?\.js$/.test(path)) return { value: 'angular' };
       if (/(?:^|\/)jquery(?:-[0-9]+(?:\.[0-9]+){0,2})?(?:\.min)?\.js$/.test(path))
         return { value: 'jquery' };
+      if (/(?:^|\/)lodash(?:\.min)?\.js$/.test(path)) return { value: 'lodash' };
+      if (/(?:^|\/)three(?:\.module)?(?:\.min)?\.js$/.test(path)) return { value: 'three' };
       if (path.includes('/_next/static/')) return { value: 'nextjs' };
       if (path.includes('/_nuxt/')) return { value: 'nuxt' };
       if (path.includes('/wp-includes/')) return { value: 'wordpress' };
@@ -301,6 +303,10 @@ export function mainWorldDescriptorProbe(): unknown {
     // jquery-global token still reaches any rule from this single entry.
     ['jQuery', 'jquery-global'],
     ['Shopify', 'shopify-global'],
+    // Backbone: library source (MIT) assigns root.Backbone in the browser-global UMD path.
+    ['Backbone', 'backbone-global'],
+    // Three.js: legacy UMD builds (r128 et al) assign (globalThis||self).THREE = {}.
+    ['THREE', 'three-global'],
     ['prestashop', 'prestashop-global'],
     ['_paq', 'matomo-global'],
     ['umami', 'umami-global'],

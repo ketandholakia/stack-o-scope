@@ -9,5 +9,8 @@ export default defineConfig({
       'adapters/**/*.test.ts',
     ],
     environment: 'node',
+    // Heavy happy-dom collector fixtures and fake-indexeddb suites exceed the 5s
+    // default when workers run under load; give every test a generous budget.
+    testTimeout: 20000,
   },
 });

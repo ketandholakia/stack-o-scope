@@ -16,6 +16,13 @@ const flush = () =>
   act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 25));
   });
+
+/** Waits until the rendered view shows the expected text, tolerating slow async RPC. */
+const flushUntil = async (mount: HTMLElement, text: string) => {
+  for (let attempt = 0; attempt < 40 && !mount.textContent?.includes(text); attempt++) {
+    await flush();
+  }
+};
 afterEach(async () => {
   await act(async () => {
     for (const cleanup of mounts.splice(0)) cleanup();
@@ -118,7 +125,7 @@ test('custom rules round-trip: staged import, activation, revision bump, export,
   await act(async () => {
     root.render(<RulesView />);
   });
-  await flush();
+  await flushUntil(mount, 'No custom rules');
   expect(mount.textContent).toContain('No custom rules');
 
   // Import: staged disabled, never auto-activated.

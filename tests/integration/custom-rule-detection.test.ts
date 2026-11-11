@@ -11,18 +11,18 @@ const capturedAt = '2026-11-09T12:00:00.000Z';
 function customRule(overrides: Partial<DetectionRule> = {}): DetectionRule {
   return {
     schemaVersion: 1,
-    id: 'custom-wix-fixture',
+    id: 'custom-squarespace-fixture',
     revision: 1,
     enabled: true,
-    technology: { id: 'wix-demo', name: 'Wix (fixture)', category: 'cms' },
+    technology: { id: 'squarespace-demo', name: 'Squarespace (fixture)', category: 'cms' },
     require: 'all',
     conditions: [
       {
-        id: 'wix-generator',
+        id: 'squarespace-generator',
         source: 'meta',
         key: 'generator',
         operator: 'equals',
-        value: 'wix',
+        value: 'squarespace',
         caseSensitive: false,
         strength: 'specific',
         weight: 60,
@@ -36,7 +36,7 @@ function customRule(overrides: Partial<DetectionRule> = {}): DetectionRule {
 
 function detectWith(rules: DetectionRule[]) {
   const source = document.implementation.createHTMLDocument('source');
-  source.head.innerHTML = '<meta name="generator" content="Wix 1.0">';
+  source.head.innerHTML = '<meta name="generator" content="Squarespace 7.1">';
   const payload = collectPageEvidence(source as unknown as Document, 'https://fixture.test');
   return detectionEngine.detect(
     {
@@ -62,7 +62,9 @@ function detectWith(rules: DetectionRule[]) {
 
 test('bundled rules alone do not detect the custom signature', () => {
   const report = detectWith(productionRuleRegistry.rules);
-  expect(report.detections.map((detection) => detection.technology.id)).not.toContain('wix-demo');
+  expect(report.detections.map((detection) => detection.technology.id)).not.toContain(
+    'squarespace-demo',
+  );
 });
 
 test('an enabled custom rule joins the merged registry and matches sanitized evidence', () => {
@@ -72,15 +74,15 @@ test('an enabled custom rule joins the merged registry and matches sanitized evi
       { rule: customRule({ id: 'staged-wix', enabled: false }), enabled: false },
     ]),
   );
-  const wix = report.detections.find((detection) => detection.technology.id === 'wix-demo');
+  const wix = report.detections.find((detection) => detection.technology.id === 'squarespace-demo');
   expect(wix).toBeDefined();
-  expect(wix?.ruleIds).toEqual(['custom-wix-fixture']);
+  expect(wix?.ruleIds).toEqual(['custom-squarespace-fixture']);
   expect(wix?.explanation?.families).toEqual([
     {
       family: 'meta',
       weight: 60,
-      ruleId: 'custom-wix-fixture',
-      conditionId: 'wix-generator',
+      ruleId: 'custom-squarespace-fixture',
+      conditionId: 'squarespace-generator',
       strength: 'specific',
     },
   ]);

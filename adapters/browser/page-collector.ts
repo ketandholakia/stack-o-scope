@@ -42,7 +42,7 @@ const GENERATORS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^ghost(?:\s+([0-9]+(?:\.[0-9]+){0,3}))?$/i, 'ghost'],
   [/^webflow(?:\s+([0-9]+(?:\.[0-9]+){0,3}))?$/i, 'webflow'],
   [/^squarespace(?:\s+([0-9]+(?:\.[0-9]+){0,3}))?$/i, 'squarespace'],
-  [/^wix(?:\.com)?(?:\s+([0-9]+(?:\.[0-9]+){0,3}))?$/i, 'wix'],
+  [/^wix\.com website builder$/i, 'wix'],
   [/^typo3(?: cms)?(?:\s+([0-9]+(?:\.[0-9]+){0,3}))?$/i, 'typo3'],
 ];
 
@@ -139,6 +139,8 @@ function assetToken(
     if (/(?:^|\/)angular(?:\.min)?\.js$/.test(path)) return { value: 'angular' };
     if (/(?:^|\/)jquery(?:-[0-9]+(?:\.[0-9]+){0,2})?(?:\.min)?\.js$/.test(path))
       return { value: 'jquery' };
+    if (/(?:^|\/)lodash(?:\.min)?\.js$/.test(path)) return { value: 'lodash' };
+    if (/(?:^|\/)three(?:\.module)?(?:\.min)?\.js$/.test(path)) return { value: 'three' };
     if (path.includes('/_next/static/')) return { value: 'nextjs' };
     if (path.includes('/_nuxt/')) return { value: 'nuxt' };
     if (path.includes('/wp-includes/')) return { value: 'wordpress' };

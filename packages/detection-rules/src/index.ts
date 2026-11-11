@@ -260,6 +260,24 @@ const ruleSpecs = [
     weight: 50,
   },
   {
+    id: 'backbone',
+    name: 'Backbone.js',
+    category: 'javascript',
+    source: 'js-global',
+    key: 'descriptor',
+    value: 'backbone-global',
+    weight: 55,
+  },
+  {
+    id: 'lodash',
+    name: 'Lodash',
+    category: 'javascript',
+    source: 'script-url',
+    key: 'asset',
+    value: 'lodash',
+    weight: 50,
+  },
+  {
     id: 'bootstrap',
     name: 'Bootstrap',
     category: 'css',
@@ -331,6 +349,20 @@ const independentlySupported = new Set([
   'google-tag',
   // Ghost: core renderer verified 2026-11-10 — ghost_head.js emits `Ghost <version>`.
   'ghost',
+  'ghost',
+  // Backbone: library source verified 2026-11-11 — backbone.js UMD assigns root.Backbone.
+  'backbone',
+  // Lodash: official distribution script artifact (dist/lodash.min.js); the shared `_`
+  // global is deliberately NOT probed because Underscore.js claims it too.
+  'lodash',
+  // Three.js: legacy UMD build assigns (globalThis||self).THREE; ESM script tags covered
+  // by the script-asset condition.
+  'three',
+  // Webflow: vendor site verified 2026-11-11 — webflow.com emits "Webflow".
+  'webflow',
+  // Wix: vendor site verified 2026-11-11 — wix.com emits "Wix.com Website Builder";
+  // the collector signature was corrected to the observed token.
+  'wix',
 ]);
 
 const rules: DetectionRule[] = ruleSpecs.map(
@@ -425,6 +457,39 @@ rules.push({
   conflictsWith: [],
 });
 
+rules.push({
+  schemaVersion: CONTRACT_SCHEMA_VERSION,
+  id: 'builtin-three',
+  revision: 1,
+  enabled: true,
+  technology: { id: 'three', name: 'Three.js', category: 'javascript' },
+  require: 'any',
+  conditions: [
+    {
+      id: 'three-global-descriptor',
+      source: 'js-global',
+      key: 'descriptor',
+      operator: 'equals',
+      value: 'three-global',
+      caseSensitive: false,
+      strength: 'specific',
+      weight: 50,
+    },
+    {
+      id: 'three-script-asset',
+      source: 'script-url',
+      key: 'asset',
+      operator: 'equals',
+      value: 'three',
+      caseSensitive: false,
+      strength: 'specific',
+      weight: 30,
+    },
+  ],
+  exclude: [],
+  conflictsWith: [],
+});
+
 export const catalogProvenance = {
   version: 'f04-1',
   reviewedOn: '2026-11-04',
@@ -510,25 +575,54 @@ export const catalogProvenance = {
       limitations:
         'Themes may omit {{ghost_head}} or replace the whole head, and code injection can imitate the tag; a Ghost mention in page text is not evidence. The version grammar rejects prerelease suffixes.',
     },
-    webflow: {
-      source:
-        'https://help.webflow.com/hc/en-us/articles/33961237060499-Custom-code-in-head-and-body-tags',
-      sourceLicense: 'Webflow Help Center terms; factual reference only',
-      rationale: 'Exact generator product token.',
-      limitations: 'May be removed or spoofed; custom head code can imitate it.',
+    backbone: {
+      source: 'https://github.com/jashkenas/backbone/blob/master/backbone.js',
+      sourceLicense: 'Backbone is MIT; factual reference to the UMD global assignment only',
+      rationale:
+        'Library source verified 2026-11-11: the browser-global UMD path assigns `root.Backbone = factory(root, {}, root._, ...)`, establishing the exact global name `Backbone`. Corroborated by backbonejs.org API documentation, which documents the Backbone namespace throughout.',
+      limitations:
+        'Any page can define a Backbone global (spoofable); descriptor presence never implies execution or use. Backbone.VERSION exists but values are never read, so detection stays version-unknown.',
     },
-    squarespace: {
-      source: 'https://support.squarespace.com/hc/en-us/articles/205815308-Using-code-injection',
-      sourceLicense: 'Squarespace support terms; factual reference only',
-      rationale: 'Exact generator product token.',
-      limitations: 'May be removed or spoofed; code injection can imitate it.',
+    lodash: {
+      source: 'https://github.com/lodash/lodash/tree/4.17.21/dist',
+      sourceLicense: 'Lodash is MIT; factual reference to the distribution artifact naming only',
+      rationale:
+        'Official distribution verified 2026-11-11: the released script artifacts are named lodash.js / lodash.min.js, matching the jQuery-parity filename rule. The shared `_` global is deliberately not probed: Underscore.js assigns the same name, so a `_` descriptor cannot distinguish the two libraries.',
+      limitations:
+        'Filename-based matching is weaker than emitter evidence; bundlers that rename the artifact defeat it. Version stays unknown (dist filenames carry no version).',
+    },
+    three: {
+      source: 'https://github.com/mrdoob/three.js/blob/r128/build/three.min.js',
+      sourceLicense:
+        'Three.js is MIT; factual reference to the UMD global assignment and artifact naming only',
+      rationale:
+        'Library source verified 2026-11-11: the legacy UMD build assigns `(globalThis||self).THREE = {}`, and the official build artifacts are three.js / three.min.js / three.module.js. Two independent specific signals (descriptor presence, script filename) with require-any.',
+      limitations:
+        'Modern ESM-only usage without a script tag or global is invisible; any page can define a THREE global (spoofable); version stays unknown.',
+    },
+    webflow: {
+      source: 'https://webflow.com/',
+      sourceLicense: 'Vendor production page; factual observation of the emitted generator tag',
+      rationale:
+        'Vendor site verified 2026-11-11 via rendered-head inspection: webflow.com emits `<meta name="generator" content="Webflow">`, matching the registered token. Corroborated by widespread customer-site reports.',
+      limitations:
+        'The vendor can change or remove its own generator tag; customer sites with removed head tags are missed. Custom head code can imitate the token.',
     },
     wix: {
-      source:
-        'https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/frontend-code/client-side-code',
-      sourceLicense: 'Wix developer documentation terms; factual reference only',
-      rationale: 'Exact generator product token.',
-      limitations: 'May be removed or spoofed.',
+      source: 'https://www.wix.com/',
+      sourceLicense: 'Vendor production page; factual observation of the emitted generator tag',
+      rationale:
+        'Vendor site verified 2026-11-11 via rendered-head inspection: wix.com emits `<meta name="generator" content="Wix.com Website Builder">`. The registered signature was corrected from the fabricated `Wix`/`Wix.com <version>` form to this observed token.',
+      limitations:
+        'The vendor can change or remove its own generator tag; custom head code can imitate the token. Version is not part of the observed output and stays unknown.',
+    },
+    squarespace: {
+      source: 'https://www.squarespace.com/',
+      sourceLicense: 'Vendor production pages; factual observation only',
+      rationale:
+        'Vendor observation 2026-11-11: squarespace.com and its templates pages emit no generator meta tag at all, and only fingerprint-tool secondary sources report customer-site emission. The candidate stays disabled — the registered token is unverified against any primary evidence.',
+      limitations:
+        'Reopen only with vendor or customer-site primary evidence establishing the exact emitted token (and note the vendor\u2019s own site does not emit it).',
     },
     typo3: {
       source:
