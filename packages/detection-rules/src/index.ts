@@ -206,15 +206,6 @@ const ruleSpecs = [
     weight: 60,
   },
   {
-    id: 'react',
-    name: 'React',
-    category: 'frontend',
-    source: 'html-marker',
-    key: 'marker',
-    value: 'react-root',
-    weight: 50,
-  },
-  {
     id: 'vue',
     name: 'Vue',
     category: 'frontend',
@@ -349,7 +340,6 @@ const independentlySupported = new Set([
   'google-tag',
   // Ghost: core renderer verified 2026-11-10 — ghost_head.js emits `Ghost <version>`.
   'ghost',
-  'ghost',
   // Backbone: library source verified 2026-11-11 — backbone.js UMD assigns root.Backbone.
   'backbone',
   // Lodash: official distribution script artifact (dist/lodash.min.js); the shared `_`
@@ -363,6 +353,11 @@ const independentlySupported = new Set([
   // Wix: vendor site verified 2026-11-11 — wix.com emits "Wix.com Website Builder";
   // the collector signature was corrected to the observed token.
   'wix',
+  // React: UMD distribution verified 2026-11-11 — react@18.3.1/umd/react.production.min.js
+  // assigns c.React = {} where c = globalThis||self. React 19 dropped UMD builds (ESM-only),
+  // so the descriptor detects UMD-loaded React; the script-asset condition covers ESM script
+  // tags; the legacy data-reactroot marker is retained at a lower weight.
+  'react',
 ]);
 
 const rules: DetectionRule[] = ruleSpecs.map(
@@ -481,6 +476,49 @@ rules.push({
       key: 'asset',
       operator: 'equals',
       value: 'three',
+      caseSensitive: false,
+      strength: 'specific',
+      weight: 30,
+    },
+  ],
+  exclude: [],
+  conflictsWith: [],
+});
+
+rules.push({
+  schemaVersion: CONTRACT_SCHEMA_VERSION,
+  id: 'builtin-react',
+  revision: 1,
+  enabled: true,
+  technology: { id: 'react', name: 'React', category: 'frontend' },
+  require: 'any',
+  conditions: [
+    {
+      id: 'react-global-descriptor',
+      source: 'js-global',
+      key: 'descriptor',
+      operator: 'equals',
+      value: 'react-global',
+      caseSensitive: false,
+      strength: 'specific',
+      weight: 50,
+    },
+    {
+      id: 'react-root-marker',
+      source: 'html-marker',
+      key: 'marker',
+      operator: 'equals',
+      value: 'react-root',
+      caseSensitive: false,
+      strength: 'specific',
+      weight: 30,
+    },
+    {
+      id: 'react-script-asset',
+      source: 'script-url',
+      key: 'asset',
+      operator: 'equals',
+      value: 'react',
       caseSensitive: false,
       strength: 'specific',
       weight: 30,
@@ -720,11 +758,12 @@ export const catalogProvenance = {
         'This is evidence of a declared Cloudflare Web Analytics beacon only, not Cloudflare hosting, proxying, or other Cloudflare services; official docs describe both proxied and non-proxied sites. A reference can be copied or blocked and does not prove loading or data transmission. Custom proxy/self-hosted variants are missed; no version is reported.',
     },
     react: {
-      source: 'https://react.dev/reference/react-dom/client/hydrateRoot',
-      sourceLicense: 'React documentation: CC BY 4.0',
+      source: 'https://unpkg.com/react@18.3.1/umd/react.production.min.js',
+      sourceLicense: 'React is MIT; factual reference to the UMD global assignment only',
       rationale:
-        'data-reactroot is a recognizable rendered-root marker emitted by supported React output.',
-      limitations: 'Legacy/SSR output only; user-authored HTML may imitate it; not universal.',
+        'UMD distribution verified 2026-11-11: the official react@18.3.1 UMD build assigns `c.React = {}` where `c` falls back to `globalThis||self`, establishing the exact global name `React`. The script artifact `react.production.min.js` under the `umd/` path is established by the same distribution. The legacy `data-reactroot` marker is retained at a lower weight (SSR/legacy output only). React 19 dropped UMD builds (ESM-only, no global).',
+      limitations:
+        'Any page can define a React global (spoofable); descriptor presence never implies execution or use. Version stays unknown (values not read). ESM-bundled React without a UMD script tag or global is invisible.',
     },
     vue: {
       source: 'https://github.com/vuejs/core/blob/main/packages/runtime-dom/src/index.ts',
