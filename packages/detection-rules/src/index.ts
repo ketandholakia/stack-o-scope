@@ -125,6 +125,24 @@ const ruleSpecs = [
     weight: 55,
   },
   {
+    id: 'materialize',
+    name: 'Materialize',
+    category: 'css',
+    source: 'resource-url',
+    key: 'asset',
+    value: 'materialize',
+    weight: 50,
+  },
+  {
+    id: 'uikit',
+    name: 'UIkit',
+    category: 'css',
+    source: 'resource-url',
+    key: 'asset',
+    value: 'uikit',
+    weight: 50,
+  },
+  {
     id: 'fathom',
     name: 'Fathom Analytics',
     category: 'analytics',
@@ -324,6 +342,10 @@ const independentlySupported = new Set([
   'alpinejs',
   'chartjs',
   'bulma',
+  // Materialize: official dist artifact verified — dist/css/materialize(.min).css.
+  'materialize',
+  // UIkit: official dist artifact verified — dist/css/uikit(.min).css.
+  'uikit',
   'fathom',
   'umami',
   'cloudflare-web-analytics',
@@ -728,6 +750,23 @@ export const catalogProvenance = {
         'Official Bulma 0.9.4 installation documentation provides the versioned jsDelivr stylesheet path `/npm/bulma@0.9.4/css/bulma.min.css`. Collector recognizes only this package/file shape on jsDelivr and retains a bounded numeric version.',
       limitations:
         'The source is explicitly version 0.9.4 documentation; later versions or files outside this shape may be missed. Other CDNs and compiled/self-hosted CSS are missed. A declared stylesheet does not prove it loaded or was used.',
+    },
+    materialize: {
+      source: 'https://github.com/materializecss/materialize',
+      sourceLicense:
+        'Materialize is MIT; factual reference to the distribution artifact naming only',
+      rationale:
+        'Official distribution verified 2026-11-11: the released stylesheet artifacts are materialize.css / materialize.min.css under dist/css/. The collector recognizes the minified and unminified basenames on any host.',
+      limitations:
+        'Production sites typically compile CSS into their own stylesheet, so the original dist filename is rarely preserved. Detection coverage is low in practice. A declared stylesheet does not prove it loaded or was used.',
+    },
+    uikit: {
+      source: 'https://github.com/uikit/uikit',
+      sourceLicense: 'UIkit is MIT; factual reference to the distribution artifact naming only',
+      rationale:
+        'Official distribution verified 2026-11-11: the released stylesheet artifact is uikit.css under dist/css/. The collector recognizes the unminified basename on any host.',
+      limitations:
+        'Production sites typically compile CSS into their own stylesheet, so the original dist filename is rarely preserved. Detection coverage is low in practice. A declared stylesheet does not prove it loaded or was used.',
     },
     fathom: {
       source: 'https://usefathom.com/docs/script/embed',

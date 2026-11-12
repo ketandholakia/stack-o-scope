@@ -132,6 +132,10 @@ function assetToken(
         ? /^\/npm\/bulma@([0-9]+(?:\.[0-9]+){0,2})\/css\/bulma(?:\.min)?\.css$/.exec(path)
         : null;
     if (bulma?.[1]) return { value: 'bulma', version: bulma[1] };
+    if (kind === 'stylesheet') {
+      if (/(?:^|\/)materialize(?:\.min)?\.css$/.test(path)) return { value: 'materialize' };
+      if (/(?:^|\/)uikit(?:\.min)?\.css$/.test(path)) return { value: 'uikit' };
+    }
     if (/(?:^|\/)react(?:-dom)?(?:\.production)?(?:\.min)?\.js$/.test(path))
       return { value: 'react' };
     if (/(?:^|\/)vue(?:\.runtime(?:\.global)?(?:\.prod)?)?(?:\.min)?\.js$/.test(path))
