@@ -1,6 +1,6 @@
 # Testing strategy
 
-Status: product gates. F00-F04 candidate catalog/corpus checks are implemented; F04 remains incomplete at 38 enabled technologies versus a target of 50. Actual results and the Playwright browser-install limitation are recorded in the README and [architecture review](ARCHITECTURE_REVIEW.md). Small authored fixtures do not replace field accuracy evidence, actual Chromium injection checks, or a privacy audit.
+Status: product gates. F00-F04 candidate catalog/corpus checks are implemented; F04 remains incomplete at 40 enabled technologies versus a target of 50. Actual results and the Playwright browser-install limitation are recorded in the README and [architecture review](ARCHITECTURE_REVIEW.md). Small authored fixtures do not replace field accuracy evidence, actual Chromium injection checks, or a privacy audit.
 
 ## Layers
 
@@ -56,7 +56,7 @@ Release requires zero type/lint errors, passing unit/integration/critical E2E, a
 
 Published per the formulas above, with denominators and N/A where a denominator is zero. No threshold, rule or label was changed to produce these numbers; calibration against the release targets remains blocked on F04's 50-ID / 4,500-label corpus gate.
 
-**Authored smoke/regression fixtures (not independent evidence).** Positive-only calibration: TP=38, FP=0, FN=0, TN=1406 (38 positives over 38 enabled IDs). Expanded authored set: TP=38, FP=0, FN=0, TN=1482 (38 positives, 2 absent). Reported versions: 9 of 38 detections report a version; 9/9 reported versions correct (version accuracy 1.00 over reported denominators), 27/36 unknown (unknown-version rate 27/36). Backbone, Three.js, and React descriptor detection is version-unknown by design (presence never reads values); Lodash is filename-based (the shared `_` global is not probed — Underscore claims it). Historical frozen holdouts (v2-v19) keep their recorded scores, including the known v2 Bootstrap false positive.
+**Authored smoke/regression fixtures (not independent evidence).** Positive-only calibration: TP=40, FP=0, FN=0, TN=1482 (40 positives over 40 enabled IDs). Expanded authored set: TP=40, FP=0, FN=0, TN=1568 (40 positives, 2 absent). Reported versions: 10 of 40 detections report a version; 9/9 reported versions correct (version accuracy 1.00 over reported denominators), 27/36 unknown (unknown-version rate 27/36). Backbone, Three.js, and React descriptor detection is version-unknown by design (presence never reads values); Lodash is filename-based (the shared `_` global is not probed — Underscore claims it). Historical frozen holdouts (v2-v19) keep their recorded scores, including the known v2 Bootstrap false positive.
 
 **Independent corpus (docs/F04_INDEPENDENT_CORPUS.md, latest checkpoint: 18 deployments, 8 development / 10 held-out).** Development: TP=5, FP=0, FN=4, TN=10. Held-out: TP=3, FP=0, FN=7, TN=10. Version accuracy: N/A (all independent version truths unknown). Precision and FPR point ratios on these samples do not pass the Wilson-interval gates and are not representative; recall on held-out labels (3/10) is far below the 0.80 target.
 

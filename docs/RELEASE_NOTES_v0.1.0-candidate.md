@@ -6,7 +6,7 @@ Status: draft, 2026-11-10. This document is a packaging artifact of the F11 audi
 
 - **Bounded, privacy-limited evidence collection** (top frame only; fixed token vocabulary; no form values, cookie values, URL paths/queries or page text; HttpOnly cookies invisible).
 - **Pure detection engine** with correlation-family scoring, confidence caps, conflicted statuses, deterministic output, and per-detection score explanations.
-- **Bundled catalog**: 39 registry IDs, 38 enabled (independently supported subset smaller — see gates below).
+- **Bundled catalog**: 40 registry IDs, 40 enabled (independently supported subset smaller — see gates below).
 - **Popup + side panel**: scan initiation from the popup only; report views with matched-evidence detail, filters, themes; side panel views for Scan, History, Rules, Compare.
 - **Opt-in durable history** (Dexie, off by default; incognito never writes; retention 30 days/500 scans; transactional save/cascade/delete; clear-vs-reset distinction).
 - **Custom rules**: bounded JSON import (256KiB/8KiB/depth/dangerous-key limits), staged-disabled imports, merged-registry activation gate, JSON-text editor with revision bumps, export as data. No code execution surface.
@@ -23,7 +23,7 @@ Status: draft, 2026-11-10. This document is a packaging artifact of the F11 audi
 
 ## Gates NOT met (blocks release candidacy)
 
-- **Catalog**: 38/50 enabled IDs (v0.1 target); 100+ for v0.2. Independent-corpus held-out recall 3/10 vs the 0.80 target; version truths unknown (N/A). Calibration blocked on F04's corpus expansion.
+- **Catalog**: 40/50 enabled IDs (v0.1 target); 100+ for v0.2. Independent-corpus held-out recall 3/10 vs the 0.80 target; version truths unknown (N/A). Calibration blocked on F04's corpus expansion.
 - **Manual browser matrix**: only Chrome for Testing 156.0.8078.4 automated; branded Chrome 157, Edge, other Chromium, native toolbar-granted multi-scan flow, and native accessibility across the four panel views remain pending.
 - **Owner actions blocked**: MIT copyright holder + license grant; private security-reporting channel; store privacy declaration review and submission authorization.
 

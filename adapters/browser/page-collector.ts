@@ -135,6 +135,7 @@ function assetToken(
     if (kind === 'stylesheet') {
       if (/(?:^|\/)materialize(?:\.min)?\.css$/.test(path)) return { value: 'materialize' };
       if (/(?:^|\/)uikit(?:\.min)?\.css$/.test(path)) return { value: 'uikit' };
+      if (/(?:^|\/)foundation(?:\.min)?\.css$/.test(path)) return { value: 'foundation' };
     }
     if (/(?:^|\/)react(?:-dom)?(?:\.production)?(?:\.min)?\.js$/.test(path))
       return { value: 'react' };

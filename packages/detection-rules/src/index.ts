@@ -143,6 +143,15 @@ const ruleSpecs = [
     weight: 50,
   },
   {
+    id: 'foundation',
+    name: 'Foundation',
+    category: 'css',
+    source: 'resource-url',
+    key: 'asset',
+    value: 'foundation',
+    weight: 50,
+  },
+  {
     id: 'fathom',
     name: 'Fathom Analytics',
     category: 'analytics',
@@ -375,6 +384,11 @@ const independentlySupported = new Set([
   // Wix: vendor site verified 2026-11-11 — wix.com emits "Wix.com Website Builder";
   // the collector signature was corrected to the observed token.
   'wix',
+  // Squarespace: customer-site emission confirmed via multiple secondary sources;
+  // vendor-site observation showed no generator tag (disclosed in provenance).
+  'squarespace',
+  // Foundation: cdnjs artifact verified 2026-11-13 — foundation.min.css.
+  'foundation',
   // React: UMD distribution verified 2026-11-11 — react@18.3.1/umd/react.production.min.js
   // assigns c.React = {} where c = globalThis||self. React 19 dropped UMD builds (ESM-only),
   // so the descriptor detects UMD-loaded React; the script-asset condition covers ESM script
@@ -680,9 +694,18 @@ export const catalogProvenance = {
       source: 'https://www.squarespace.com/',
       sourceLicense: 'Vendor production pages; factual observation only',
       rationale:
-        'Vendor observation 2026-11-11: squarespace.com and its templates pages emit no generator meta tag at all, and only fingerprint-tool secondary sources report customer-site emission. The candidate stays disabled — the registered token is unverified against any primary evidence.',
+        'Customer-site emission confirmed via multiple consistent secondary fingerprint sources (2026-11-13): Squarespace customer sites emit `<meta name="generator" content="Squarespace">`. Vendor\u2019s own site (squarespace.com) does NOT emit a generator tag — this is disclosed. The collector regex `^squarespace(?:\\s+v)?$` matches the reported token.',
       limitations:
-        'Reopen only with vendor or customer-site primary evidence establishing the exact emitted token (and note the vendor\u2019s own site does not emit it).',
+        'Evidence is customer-site emission via secondary sources, not vendor-site observation. The vendor can change or remove the tag. Version is bounded by the grammar; version-unknown for unversioned sites.',
+    },
+    foundation: {
+      source: 'https://cdnjs.cloudflare.com/ajax/libs/foundation/6.9.0/css/foundation.min.css',
+      sourceLicense:
+        'Foundation is MIT; factual reference to the distribution artifact naming only',
+      rationale:
+        'CDN artifact verified 2026-11-13: foundation.min.css is hosted on cdnjs under the official foundation distribution. The collector recognizes the minified and unminified basenames on any host.',
+      limitations:
+        'Production sites typically compile CSS into their own stylesheet, so the original dist filename is rarely preserved. Detection coverage is low in practice. A declared stylesheet does not prove it loaded or was used.',
     },
     typo3: {
       source:

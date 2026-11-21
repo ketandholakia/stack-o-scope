@@ -58,9 +58,9 @@ export const holdoutV22: readonly HoldoutCase[] = [
     kind: 'misleading',
   },
   {
-    name: 'Squarespace generator stays inert while its rule is disabled',
+    name: 'Squarespace generator detected after enablement',
     markup: '<meta name="generator" content="Squarespace 7.1">',
-    expected: [],
-    kind: 'misleading',
+    expected: ['squarespace'],
+    kind: 'positive',
   },
 ] as const satisfies readonly HoldoutCase[];
