@@ -39,6 +39,9 @@ class MemoryStorage implements SessionStorage {
     if (this.failWrites) throw new Error('session storage quota failed');
     for (const [key, stored] of Object.entries(value)) this.values.set(key, stored);
   }
+  async remove(key: string) {
+    this.values.delete(key);
+  }
 }
 
 function createPlatform(overrides: Partial<ScanPlatform> = {}) {
@@ -76,6 +79,138 @@ describe('scan orchestration', () => {
       catalogVersion: productionRuleRegistry.catalogVersion,
       durationMs: collection.durationMs,
     });
+
+  test.each(['inspect', 'collect', 'detect', 'stillCurrent'] as const)(
+    'reset cancels pending %s and never restores scan data',
+    async (stage) => {
+      let release!: () => void;
+      let reached!: () => void;
+      const paused = new Promise<void>((resolve) => {
+        reached = resolve;
+      });
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const base = createPlatform({ detect });
+      const original = base.platform[stage];
+      const archive = vi.fn(async () => undefined);
+      const platform = {
+        ...base.platform,
+        archive,
+        [stage]: async (...args: never[]) => {
+          reached();
+          await gate;
+          return (original as (...args: never[]) => Promise<unknown>)(...args);
+        },
+      } as ScanPlatform;
+      const storage = new MemoryStorage();
+      const coordinator = new ScanCoordinator(platform, storage);
+      const accepted = await coordinator.start(base.target.tabId);
+      await paused;
+      await coordinator.resetAll(async () => undefined);
+      expect(await coordinator.get(accepted.scanId)).toEqual({ state: 'empty' });
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(await coordinator.latest(base.target.tabId)).toEqual({ state: 'empty' });
+      expect(storage.values.has('scan-session-v1')).toBe(false);
+      expect(archive).not.toHaveBeenCalled();
+    },
+  );
+
+  test('reset drains an existing archive before clearing and holds new scans until done', async () => {
+    let release!: () => void;
+    let reached!: () => void;
+    const paused = new Promise<void>((resolve) => {
+      reached = resolve;
+    });
+    const archived: string[] = [];
+    let first = true;
+    const { platform, target } = createPlatform({
+      detect,
+      archive: async (report) => {
+        if (first) {
+          first = false;
+          reached();
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+        }
+        archived.push(report.snapshot.scanId);
+      },
+    });
+    const storage = new MemoryStorage();
+    const coordinator = new ScanCoordinator(platform, storage);
+    await coordinator.start(target.tabId);
+    await paused;
+    const clear = vi.fn(async () => {
+      archived.length = 0;
+    });
+    const resetting = coordinator.resetAll(clear);
+    let started = false;
+    const next = coordinator.start(target.tabId).then((result) => {
+      started = true;
+      return result;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(clear).not.toHaveBeenCalled();
+    expect(started).toBe(false);
+    release();
+    await resetting;
+    expect(archived).toEqual([]);
+    const accepted = await next;
+    expect((await waitForTerminal(coordinator, accepted.scanId)).state).toBe('completed');
+  });
+
+  test.each([false, true])(
+    'reset removes completed jobs including volatile-only jobs (failed writes: %s)',
+    async (failWrites) => {
+      const storage = new MemoryStorage();
+      storage.failWrites = failWrites;
+      const { platform, target } = createPlatform({ detect });
+      const coordinator = new ScanCoordinator(platform, storage);
+      const accepted = await coordinator.start(target.tabId);
+      expect((await waitForTerminal(coordinator, accepted.scanId)).state).toBe('completed');
+      await coordinator.resetAll(async () => undefined);
+      expect(await coordinator.get(accepted.scanId)).toEqual({ state: 'empty' });
+      expect(await coordinator.latest(target.tabId)).toEqual({ state: 'empty' });
+      expect(storage.values.has('scan-session-v1')).toBe(false);
+    },
+  );
+
+  test('reset waits for a pending session write without allowing its report to be archived', async () => {
+    const storage = new MemoryStorage();
+    const set = storage.set.bind(storage);
+    let release!: () => void;
+    let reached!: () => void;
+    const paused = new Promise<void>((resolve) => {
+      reached = resolve;
+    });
+    storage.set = async (value) => {
+      const session = ScanSessionSchema.parse(value['scan-session-v1']);
+      if (session.jobs[0]?.state === 'completed') {
+        reached();
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      }
+      await set(value);
+    };
+    const archive = vi.fn(async () => undefined);
+    const { platform, target } = createPlatform({ detect, archive });
+    const coordinator = new ScanCoordinator(platform, storage);
+    const accepted = await coordinator.start(target.tabId);
+    await paused;
+    const clear = vi.fn(async () => undefined);
+    const resetting = coordinator.resetAll(clear);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(clear).not.toHaveBeenCalled();
+    release();
+    await resetting;
+    expect(clear).toHaveBeenCalledOnce();
+    expect(await coordinator.get(accepted.scanId)).toEqual({ state: 'empty' });
+    expect(storage.values.has('scan-session-v1')).toBe(false);
+    expect(archive).not.toHaveBeenCalled();
+  });
 
   test.each(['supersession', 'navigation'] as const)(
     'discards completed report on %s and persists the next report',

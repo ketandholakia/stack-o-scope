@@ -34,6 +34,9 @@ const storage = {
   async set(value: Record<string, unknown>): Promise<void> {
     await chrome.storage.session.set(value);
   },
+  async remove(key: string): Promise<void> {
+    await chrome.storage.session.remove(key);
+  },
 };
 
 // Durable history (F06): opt-in via chrome.storage.local settings; Dexie opens lazily on
@@ -41,7 +44,7 @@ const storage = {
 // instance serves both the scan archiver and the history RPC handlers.
 const historyRepository = new DexieScanRepository();
 
-const historyRpcDeps = {
+const historyRpcDeps: HistoryRpcDeps = {
   repository: historyRepository,
   loadSettings: async () => {
     const stored = await chrome.storage.local.get('settings-v1');
@@ -50,6 +53,12 @@ const historyRpcDeps = {
   persistSettings: async (settings: Settings) => {
     await chrome.storage.local.set({ 'settings-v1': settings });
   },
+  resetAllData: () =>
+    coordinator.resetAll(async () => {
+      // Cancel/drain scan writes before clearing durable data.
+      await chrome.storage.local.remove('settings-v1');
+      await historyRepository.resetAll();
+    }),
 } satisfies HistoryRpcDeps;
 
 /**

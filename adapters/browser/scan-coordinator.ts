@@ -63,6 +63,7 @@ export interface ScanPlatform {
 export interface SessionStorage {
   get(key: string): Promise<unknown>;
   set(value: Record<string, unknown>): Promise<void>;
+  remove(key: string): Promise<void>;
 }
 
 export type ScanResult =
@@ -193,6 +194,9 @@ export class ScanCoordinator {
   private readonly currentByTab = new Map<number, string>();
   private readonly volatileJobs = new Map<string, ScanJob>();
   private writeTail: Promise<void> = Promise.resolve();
+  private generation = 0;
+  private resetTail: Promise<void> = Promise.resolve();
+  private readonly archives = new Set<Promise<void>>();
 
   constructor(
     private readonly platform: ScanPlatform,
@@ -200,11 +204,16 @@ export class ScanCoordinator {
   ) {}
 
   async start(tabId: number): Promise<Extract<ScanResult, { state: 'accepted' }>> {
+    const reset = this.resetTail;
+    await reset;
+    if (reset !== this.resetTail) return this.start(tabId);
+    const generation = this.generation;
     const scanId = this.platform.id();
     const requestedAt = this.platform.now();
     const priorId = this.currentByTab.get(tabId);
     this.currentByTab.set(tabId, scanId);
     if (priorId) await this.finish(priorId, 'superseded', 'INTERRUPTED');
+    if (generation !== this.generation) return { state: 'accepted', scanId };
 
     const job: ScanJob = {
       scanId,
@@ -214,21 +223,42 @@ export class ScanCoordinator {
       state: 'queued',
       storageWarning: false,
     };
-    await this.updateJob(job);
-    void this.run(job).catch(() => this.finish(scanId, 'failed', 'INTERNAL_ERROR'));
+    await this.updateJob(job, generation);
+    if (generation === this.generation)
+      void this.run(job, generation).catch(() => this.finish(scanId, 'failed', 'INTERNAL_ERROR'));
     return { state: 'accepted', scanId };
   }
 
+  /** Invalidate old work immediately, then drain writes before deleting any data. */
+  resetAll(clearDurableData: () => Promise<void>): Promise<void> {
+    this.generation++;
+    this.currentByTab.clear();
+    this.volatileJobs.clear();
+    const reset = this.resetTail
+      .catch(() => undefined)
+      .then(async () => {
+        await this.writeTail;
+        await Promise.allSettled([...this.archives]);
+        await this.storage.remove(SESSION_KEY);
+        await clearDurableData();
+      });
+    this.resetTail = reset;
+    return reset;
+  }
+
   async get(scanId: string): Promise<ScanResult> {
+    const generation = this.generation;
     const session = await this.readSession();
+    if (generation !== this.generation) return { state: 'empty' };
     const job =
       this.volatileJobs.get(scanId) ?? session.jobs.find((entry) => entry.scanId === scanId);
     if (!job) return { state: 'empty' };
     if (job.state === 'completed' && job.report) {
-      if (
-        this.platform.stillCurrentReport &&
-        !(await this.platform.stillCurrentReport(job.tabId, job.documentId!, job.origin!))
-      ) {
+      const current =
+        !this.platform.stillCurrentReport ||
+        (await this.platform.stillCurrentReport(job.tabId, job.documentId!, job.origin!));
+      if (generation !== this.generation) return { state: 'empty' };
+      if (!current) {
         await this.invalidate(job);
         return { state: 'failed', scanId, code: 'NAVIGATED' };
       }
@@ -260,15 +290,20 @@ export class ScanCoordinator {
   }
 
   async recover(): Promise<void> {
+    const generation = this.generation;
     const session = await this.readSession();
+    if (generation !== this.generation) return;
     for (const job of session.jobs) {
       if (job.state === 'queued' || job.state === 'running') {
-        await this.updateJob({
-          ...job,
-          state: 'interrupted',
-          code: 'INTERRUPTED',
-          updatedAt: this.platform.now(),
-        });
+        await this.updateJob(
+          {
+            ...job,
+            state: 'interrupted',
+            code: 'INTERRUPTED',
+            updatedAt: this.platform.now(),
+          },
+          generation,
+        );
       }
     }
     this.currentByTab.clear();
@@ -276,6 +311,7 @@ export class ScanCoordinator {
   }
 
   async navigationChanged(tabId: number): Promise<void> {
+    const generation = this.generation;
     const scanId = this.currentByTab.get(tabId);
     const volatileJob = [...this.volatileJobs.values()]
       .reverse()
@@ -288,7 +324,7 @@ export class ScanCoordinator {
     }
     const job =
       volatileJob ?? (await this.readSession()).jobs.find((entry) => entry.tabId === tabId);
-    if (job?.state === 'completed') await this.invalidate(job);
+    if (generation === this.generation && job?.state === 'completed') await this.invalidate(job);
   }
 
   private async invalidate(job: ScanJob): Promise<void> {
@@ -303,9 +339,10 @@ export class ScanCoordinator {
     });
   }
 
-  private async run(initialJob: ScanJob): Promise<void> {
+  private async run(initialJob: ScanJob, generation: number): Promise<void> {
     const scanId = initialJob.scanId;
-    const active = () => this.currentByTab.get(initialJob.tabId) === scanId;
+    const active = () =>
+      generation === this.generation && this.currentByTab.get(initialJob.tabId) === scanId;
     try {
       const target = await this.platform.inspect(initialJob.tabId);
       const origin = safeOrigin(target.url);
@@ -319,6 +356,7 @@ export class ScanCoordinator {
         updatedAt: this.platform.now(),
       });
 
+      if (generation !== this.generation) return;
       let timeout: ReturnType<typeof setTimeout> | undefined;
       const rawPayload = await Promise.race([
         this.platform.collect(target),
@@ -394,13 +432,22 @@ export class ScanCoordinator {
         ...(report ? { report } : { collection }),
         storageWarning: false,
       };
-      const saved = await this.updateJob(completedJob);
+      const saved = await this.updateJob(completedJob, generation);
+      if (!active()) return;
       if (!saved) this.volatileJobs.set(scanId, { ...completedJob, storageWarning: true });
       // Durable history is opt-in and best-effort; a failed write never affects the
       // already-published report.
       if (report) {
         try {
-          await this.platform.archive?.(report, initialJob.tabId);
+          const archive = this.platform.archive?.(report, initialJob.tabId);
+          if (archive) {
+            this.archives.add(archive);
+            try {
+              await archive;
+            } finally {
+              this.archives.delete(archive);
+            }
+          }
         } catch {
           /* History write failures keep the live report visible. */
         }
@@ -416,27 +463,34 @@ export class ScanCoordinator {
     state: 'failed' | 'interrupted' | 'superseded',
     code: ScanErrorCode,
   ): Promise<void> {
+    const generation = this.generation;
     const session = await this.readSession();
     const job = session.jobs.find((entry) => entry.scanId === scanId);
     if (!job || ['failed', 'interrupted', 'superseded'].includes(job.state)) return;
-    await this.updateJob({
-      scanId: job.scanId,
-      tabId: job.tabId,
-      requestedAt: job.requestedAt,
-      storageWarning: job.storageWarning,
-      state,
-      code: state === 'interrupted' ? 'INTERRUPTED' : code,
-      updatedAt: this.platform.now(),
-    });
+    await this.updateJob(
+      {
+        scanId: job.scanId,
+        tabId: job.tabId,
+        requestedAt: job.requestedAt,
+        storageWarning: job.storageWarning,
+        state,
+        code: state === 'interrupted' ? 'INTERRUPTED' : code,
+        updatedAt: this.platform.now(),
+      },
+      generation,
+    );
   }
 
-  private async updateJob(job: ScanJob): Promise<boolean> {
+  private async updateJob(job: ScanJob, generation = this.generation): Promise<boolean> {
+    if (generation !== this.generation) return false;
     this.volatileJobs.set(job.scanId, job);
     while (this.volatileJobs.size > MAX_SESSION_JOBS) {
       this.volatileJobs.delete(this.volatileJobs.keys().next().value!);
     }
     const write = this.writeTail.then(async () => {
+      if (generation !== this.generation) return;
       const session = await this.readSession();
+      if (generation !== this.generation) return;
       const jobs = [job, ...session.jobs.filter((entry) => entry.scanId !== job.scanId)].slice(
         0,
         MAX_SESSION_JOBS,
@@ -450,7 +504,8 @@ export class ScanCoordinator {
       await write;
       return true;
     } catch {
-      this.volatileJobs.set(job.scanId, { ...job, storageWarning: true });
+      if (generation === this.generation)
+        this.volatileJobs.set(job.scanId, { ...job, storageWarning: true });
       return false;
     }
   }

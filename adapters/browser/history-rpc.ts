@@ -12,6 +12,8 @@ export interface HistoryRpcDeps {
   /** Raw stored settings value; validated here with DEFAULT_SETTINGS fallback. */
   loadSettings(): Promise<unknown>;
   persistSettings(settings: Settings): Promise<void>;
+  /** Cancel scans and clear history, custom rules, settings and scan-session state. */
+  resetAllData(): Promise<void>;
 }
 
 type HistoryRequest = Extract<Request, { type: `history.${string}` | `settings.${string}` }>;
@@ -70,7 +72,7 @@ export async function handleHistoryRequest(
       return { state: 'cleared', scope: 'history' };
     }
     case 'history.resetAll': {
-      await withStorage(() => deps.repository.resetAll());
+      await withStorage(() => deps.resetAllData());
       return { state: 'cleared', scope: 'all' };
     }
     case 'settings.get': {
